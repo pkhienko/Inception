@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="th">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ecefe4">
+    <title>พัดลมออนไลน์</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: system-ui, sans-serif;
+            color: #163c35;
+            background: #ecefe4;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            display: grid;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+            place-items: center;
+            background: radial-gradient(ellipse at 50% 10%, #fbf8ea, #e2eadf 80%);
+        }
+
+        .appliance {
+            width: min(100%, 27rem);
+            padding: clamp(1.25rem, 5vw, 2.75rem);
+            text-align: center;
+            border: 1px solid #cbd7cb;
+            border-radius: 2rem;
+            background: #fffcf3;
+            box-shadow: 0 0.5rem 0 #d3dfd3, 0 1.5rem 3rem #173b3420;
+        }
+
+        h1 {
+            margin: 0 0 1.5rem;
+            font-size: clamp(1.6rem, 6vw, 2.3rem);
+            line-height: 1.25;
+        }
+
+        .fan {
+            display: grid;
+            justify-items: center;
+            width: min(100%, 16rem);
+            margin: 0 auto 1.5rem;
+        }
+
+        .fan-head {
+            position: relative;
+            z-index: 1;
+            overflow: hidden;
+            width: 100%;
+            aspect-ratio: 1;
+            border: 0.45rem solid #2f6759;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 35%, #fffdf4 0%, #c4e0d2 100%);
+            box-shadow: 0 0.25rem 0 #1e5045, inset 0 0 0 0.25rem #f3fff8;
+        }
+
+        .rotor,
+        .grille,
+        .hub,
+        .blade {
+            position: absolute;
+        }
+
+        .rotor {
+            inset: 11%;
+        }
+
+        .blade {
+            top: 50%;
+            left: 50%;
+            width: 49%;
+            height: 28%;
+            margin-top: -14%;
+            border-radius: 25% 90% 40% 55%;
+            background: linear-gradient(145deg, #70bfa7, #247263);
+            box-shadow: inset 0 0.2rem 0 #d9f8e65c;
+            transform-origin: left center;
+        }
+
+        .blade:nth-child(2) {
+            transform: rotate(120deg);
+        }
+
+        .blade:nth-child(3) {
+            transform: rotate(240deg);
+        }
+
+        .grille {
+            inset: 0;
+            border-radius: 50%;
+            background:
+                repeating-conic-gradient(from 2deg, #24534935 0deg 1deg, transparent 1deg 8deg),
+                repeating-radial-gradient(circle, transparent 0 0.63rem, #24534932 0.67rem 0.72rem);
+        }
+
+        .hub {
+            top: 50%;
+            left: 50%;
+            width: 19%;
+            aspect-ratio: 1;
+            border: 0.2rem solid #f2fff1;
+            border-radius: 50%;
+            background: #397767;
+            box-shadow: 0 0.15rem 0.25rem #153f3680;
+            transform: translate(-50%, -50%);
+        }
+
+        .neck {
+            width: 16%;
+            height: 2.4rem;
+            margin-top: -0.15rem;
+            background: linear-gradient(90deg, #2d6757, #79a991 45%, #2d6757);
+        }
+
+        .base {
+            width: 70%;
+            height: 1.3rem;
+            border-radius: 1rem 1rem 0.4rem 0.4rem;
+            background: #397767;
+            box-shadow: 0 0.2rem 0 #235548;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            max-width: 16rem;
+            margin: 0 auto 0.9rem;
+        }
+
+        button {
+            min-height: 2.85rem;
+            padding: 0.25rem;
+            border: 1px solid #d0ded0;
+            border-radius: 0.75rem;
+            background: #eaf3e9;
+            color: inherit;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #dceadd;
+        }
+
+        button:focus-visible {
+            outline: 3px solid #195f4d;
+            outline-offset: 3px;
+        }
+
+        button[aria-pressed="true"] {
+            border-color: #24594d;
+            background: #24594d;
+            color: #fffdf5;
+        }
+
+        #status {
+            display: block;
+            min-height: 1.5em;
+            color: #34554b;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <main class="appliance">
+        <h1>พัดลมออนไลน์</h1>
+
+        <div class="fan" aria-hidden="true">
+            <div class="fan-head">
+                <div class="rotor">
+                    <span class="blade"></span>
+                    <span class="blade"></span>
+                    <span class="blade"></span>
+                </div>
+                <div class="grille"></div>
+                <div class="hub"></div>
+            </div>
+            <div class="neck"></div>
+            <div class="base"></div>
+        </div>
+
+        <div class="controls" role="group" aria-label="ความเร็วพัดลม">
+            <button type="button" data-speed="0" aria-label="ปิด" aria-pressed="true">0</button>
+            <button type="button" data-speed="1" aria-label="เบอร์ 1" aria-pressed="false">1</button>
+            <button type="button" data-speed="2" aria-label="เบอร์ 2" aria-pressed="false">2</button>
+            <button type="button" data-speed="3" aria-label="เบอร์ 3" aria-pressed="false">3</button>
+        </div>
+        <output id="status" role="status">ปิดอยู่</output>
+    </main>
+    <script>
+        const buttons = document.querySelectorAll("button[data-speed]");
+        const rotor = document.querySelector(".rotor");
+        const status = document.querySelector("#status");
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const modes = [
+            { label: "ปิดอยู่", rate: 0 },
+            { label: "ลมเบา", rate: 0.65 },
+            { label: "ลมกลาง", rate: 1.25 },
+            { label: "ลมแรง", rate: 2.5 },
+        ];
+
+        const rotation = rotor.animate(
+            [{ transform: "rotate(0turn)" }, { transform: "rotate(1turn)" }],
+            { duration: 1000, iterations: Infinity }
+        );
+        rotation.pause();
+
+        let speed = 0;
+
+        function updateRotation() {
+            if (speed === 0 || reducedMotion.matches) {
+                rotation.pause();
+                return;
+            }
+            rotation.updatePlaybackRate(modes[speed].rate);
+            rotation.play();
+        }
+
+        for (const button of buttons) {
+            button.addEventListener("click", () => {
+                speed = Number(button.dataset.speed);
+                for (const option of buttons) {
+                    option.setAttribute("aria-pressed", String(option === button));
+                }
+                status.textContent = modes[speed].label;
+                updateRotation();
+            });
+        }
+
+        reducedMotion.addEventListener("change", updateRotation);
+    </script>
+</body>
+</html>

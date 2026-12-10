@@ -1,0 +1,120 @@
+services:
+  nginx:
+    depends_on:
+      - static
+      - adminer
+    configs:
+      - source: fan_proxy
+        target: /etc/nginx/sites-enabled/inception-fan.conf
+      - source: adminer_proxy
+        target: /etc/nginx/sites-enabled/inception-adminer.conf
+
+  wordpress:
+    healthcheck:
+      test: ['CMD', 'php', '-r', 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);']
+      interval: 3s
+      timeout: 2s
+      retries: 30
+      start_period: 30s
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      WP_REDIS_HOST: redis
+    configs:
+      - source: wordpress_redis_setup
+        target: /run/inception-redis-setup.sh
+    networks:
+      - cache_network
+
+  static:
+    build: ./requirements/bonus/static
+    image: static:inception
+    pull_policy: build
+    restart: always
+    networks:
+      - inception_network
+
+  adminer:
+    build: ./requirements/bonus/adminer
+    image: adminer:inception
+    pull_policy: build
+    restart: always
+    networks:
+      - inception_network
+
+  redis:
+    build: ./requirements/bonus/redis
+    image: redis:inception
+    pull_policy: build
+    restart: always
+    networks:
+      - cache_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ftp:
+    build: ./requirements/bonus/ftp
+    image: ftp:inception
+    pull_policy: build
+    restart: always
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    environment:
+      FTP_BIND_IP: ${FTP_BIND_IP:-127.0.0.1}
+    ports:
+      - ${FTP_BIND_IP:-127.0.0.1}:21:21
+      - ${FTP_BIND_IP:-127.0.0.1}:21100-21104:21100-21104
+    secrets:
+      - ftp_pwd
+    volumes:
+      - wordpress_volume:/srv/wordpress
+    networks:
+      - inception_network
+
+  backup:
+    profiles: [maintenance]
+    build: ./requirements/bonus/backup
+    image: backup:inception
+    pull_policy: never
+    env_file:
+      - .env
+    environment:
+      RESTIC_REPOSITORY: /repository
+      RESTIC_PASSWORD_FILE: /run/secrets/restic_pwd
+    secrets:
+      - db_pwd
+      - restic_pwd
+    volumes:
+      - wordpress_volume:/source/wordpress:ro
+      - backup_volume:/repository
+    networks:
+      - inception_network
+
+volumes:
+  backup_volume: {}
+
+networks:
+  cache_network:
+    driver: bridge
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+
+configs:
+  fan_proxy:
+    file: ./requirements/bonus/static/conf/proxy.conf
+  adminer_proxy:
+    file: ./requirements/bonus/adminer/conf/proxy.conf
+  wordpress_redis_setup:
+    file: ./requirements/bonus/redis/setup_wordpress.sh
+
+secrets:
+  ftp_pwd:
+    file: ../secrets/ftp_pwd.txt
+  restic_pwd:
+    file: ../secrets/restic_pwd.txt

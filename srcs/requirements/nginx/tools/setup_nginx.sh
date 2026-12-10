@@ -1,6 +1,6 @@
 #!/bin/bash
 
-/usr/local/bin/generate_ssl.sh
+/usr/local/bin/generate_ssl.sh || exit 1
 
 echo "Start NginX"
 

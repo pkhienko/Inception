@@ -1,3 +1,4 @@
 secrets/*
 !secrets/.gitkeep
 srcs/.env
+/restore/

@@ -1,11 +1,19 @@
 #!/bin/bash
+set -euo pipefail
 
 DB_PWD=$(cat /run/secrets/db_pwd)
 WP_USER_PWD=$(cat /run/secrets/wp_user_pwd)
 WP_ADMIN_PWD=$(cat /run/secrets/wp_admin_pwd)
 
-mkdir -p /run/php
-chown -R www-data:www-data /run/php /var/www/html
+if [[ ${WP_ADMIN_USER,,} == *admin* || ${WP_ADMIN_USER,,} == "${WP_USER,,}" ]]; then
+    echo 'Choose distinct WordPress users and omit "admin" from the administrator name.' >&2
+    exit 1
+fi
+
+install -d -m 0755 /run/php
+install -d -o root -g www-data -m 0750 /run/inception
+install -o root -g www-data -m 0640 /run/secrets/db_pwd /run/inception/db_pwd
+install -o root -g www-data -m 0640 /run/secrets/wp_auth_seed /run/inception/wp_auth_seed
 
 cd /var/www/html
 
@@ -13,19 +21,27 @@ if [ ! -f wp-settings.php ]; then
     echo "Download WordPress core"
 
     wp core download --allow-root --path=/var/www/html
-    rm -rf /var/www/html/wp-config-sample.php
+    rm -f /var/www/html/wp-config-sample.php
 fi
 
-if [ ! -f wp-config.php ]; then
-    echo "Copy wp-config.php"
-    
-    cp /usr/local/share/wordpress/wp-config.php /var/www/html/wp-config.php
-fi
+install -o root -g www-data -m 0640 \
+    /usr/local/share/wordpress/wp-config.php /var/www/html/wp-config.php
 
 echo "Wait MariaDB"
-until mariadb -h"${DB_HOST}" -u"${DB_USER}" -p"${DB_PWD}" -e "SELECT 1;"; do
+db_check=(mariadb --protocol=tcp --connect-timeout=2 -h"${DB_HOST}"
+    -u"${DB_USER}" -p"${DB_PWD}" --database="${DB_NAME}" -Nse "SELECT 1")
+db_ready=false
+for _ in {1..30}; do
+    if timeout 3 "${db_check[@]}" >/dev/null 2>&1; then
+        db_ready=true
+        break
+    fi
     sleep 1
 done
+if [ "$db_ready" = false ]; then
+    echo "MariaDB is not ready. Check the database configuration and secrets." >&2
+    exit 1
+fi
 
 if ! wp core is-installed --allow-root --path=/var/www/html; then
     echo "Install WordPress"
@@ -54,4 +70,9 @@ else
     echo "WordPress user already exists"
 fi
 
+if [ -f /run/inception-redis-setup.sh ]; then
+    bash /run/inception-redis-setup.sh
+fi
+
+chown -R www-data:www-data /var/www/html/wp-content
 exec php-fpm8.2 -F

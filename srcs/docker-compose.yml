@@ -1,6 +1,8 @@
 services:
   nginx:
     build: ./requirements/nginx
+    image: nginx:inception
+    pull_policy: build
     restart: always
     container_name: nginx
     ports:
@@ -16,6 +18,8 @@ services:
 
   wordpress:
     build: ./requirements/wordpress
+    image: wordpress:inception
+    pull_policy: build
     restart: always
     container_name: wordpress
     depends_on:
@@ -30,9 +34,12 @@ services:
       - db_pwd
       - wp_user_pwd
       - wp_admin_pwd
+      - wp_auth_seed
 
   mariadb:
     build: ./requirements/mariadb
+    image: mariadb:inception
+    pull_policy: build
     restart: always
     container_name: mariadb
     env_file:
@@ -73,3 +80,5 @@ secrets:
     file: ../secrets/wp_user_pwd.txt
   wp_admin_pwd:
     file: ../secrets/wp_admin_pwd.txt
+  wp_auth_seed:
+    file: ../secrets/wp_auth_seed.txt

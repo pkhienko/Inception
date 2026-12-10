@@ -1,7 +1,7 @@
 FROM debian:bookworm
 
 RUN apt-get update && \
-    apt-get install -y php-fpm php-mysql mariadb-client curl -y && \
+    apt-get install -y php-fpm php-mysql php8.2-zip php8.2-gd mariadb-client curl && \
     rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /usr/local/share/wordpress

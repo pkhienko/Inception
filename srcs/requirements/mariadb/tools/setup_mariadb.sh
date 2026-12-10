@@ -1,34 +1,66 @@
 #!/bin/bash
+set -euo pipefail
 
-DB_PWD=$(cat /run/secrets/db_pwd)
-DB_ROOT_PWD=$(cat /run/secrets/db_root_pwd)
+: "${DB_NAME:?}" "${DB_USER:?}"
+DB_PWD=$(< /run/secrets/db_pwd)
+DB_ROOT_PWD=$(< /run/secrets/db_root_pwd)
+: "${DB_PWD:?}" "${DB_ROOT_PWD:?}"
 
-mkdir -p /run/mysqld
-chown -R mysql:mysql /run/mysqld /var/lib/mysql
+data_dir=/var/lib/mysql
+marker="$data_dir/.inception-initialized"
+install -d -o mysql -g mysql /run/mysqld
+chown -R mysql:mysql "$data_dir"
 
-if [ ! -d "/var/lib/mysql/mysql" ]; then
-    echo "Init MariaDB"
-    mariadb-install-db --user=mysql --datadir=/var/lib/mysql
+if [ ! -f "$marker" ]; then
+    if [ ! -d "$data_dir/mysql" ]; then
+        echo "Initialize MariaDB"
+        mariadb-install-db --user=mysql --datadir="$data_dir"
+    fi
 
-    mariadbd &
-    pid="$!"
+    mariadbd --skip-networking &
+    pid=$!
+    trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
 
-    until mariadb-admin ping --silent; do
+    root_args=(--protocol=socket --user=root)
+    for _ in {1..30}; do
+        if timeout 2 mariadb "${root_args[@]}" -Nse 'SELECT 1' >/dev/null 2>&1; then
+            break
+        fi
+        if timeout 2 mariadb "${root_args[@]}" --password="$DB_ROOT_PWD" \
+            -Nse 'SELECT 1' >/dev/null 2>&1; then
+            root_args+=(--password="$DB_ROOT_PWD")
+            break
+        fi
+        if ! kill -0 "$pid" 2>/dev/null; then
+            echo "MariaDB stopped during bootstrap." >&2
+            exit 1
+        fi
         sleep 1
     done
+    if ! timeout 3 mariadb "${root_args[@]}" -Nse 'SELECT 1' >/dev/null 2>&1; then
+        echo "MariaDB bootstrap did not become ready." >&2
+        exit 1
+    fi
 
-    mariadb -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '${DB_ROOT_PWD}';"
-    mariadb -uroot -p"${DB_ROOT_PWD}" -e "\
-    CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\`;
-    CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY '${DB_PWD}';
-    GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'%';
-    FLUSH PRIVILEGES;"
+    db_name=${DB_NAME//\`/\`\`}
+    grant_name=${db_name//_/\\_}
+    grant_name=${grant_name//%/\\%}
+    db_user=${DB_USER//\'/\'\'}
+    db_password=${DB_PWD//\'/\'\'}
+    root_password=${DB_ROOT_PWD//\'/\'\'}
+    mariadb "${root_args[@]}" <<SQL
+SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES';
+CREATE DATABASE IF NOT EXISTS \`$db_name\`;
+CREATE USER IF NOT EXISTS '$db_user'@'%' IDENTIFIED BY '$db_password';
+ALTER USER '$db_user'@'%' IDENTIFIED BY '$db_password';
+GRANT ALL PRIVILEGES ON \`$grant_name\`.* TO '$db_user'@'%';
+SET PASSWORD FOR 'root'@'localhost' = PASSWORD('$root_password');
+SQL
 
-    mariadb-admin -uroot -p"${DB_ROOT_PWD}" shutdown
+    mariadb-admin "${root_args[@]}" shutdown
     wait "$pid"
-    echo "Success init MariaDB"
-else
-    echo "MariaDB already initialized"
+    trap - EXIT
+    touch "$marker"
 fi
 
 exec mariadbd
