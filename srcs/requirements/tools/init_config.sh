@@ -1,37 +1,40 @@
 #!/bin/bash
+set -euo pipefail
 
 SECRETS_DIR="secrets"
+umask 077
+install -d -m 0700 "$SECRETS_DIR"
 
-init_secret() {
-	FILE="$1"
-	LABEL="$2"
+init_secret() (
+	local name="$1" mode="$2"
+	local path="$SECRETS_DIR/$name"
+	local temp password
 
-	if [ ! -f "${SECRETS_DIR}/${FILE}" ]; then
-		while true; do
-			printf "%s: " "${LABEL}"
-			read -s PASS1
-			echo
-
-			printf "Confirm %s: " "${LABEL}"
-			read -s PASS2
-			echo
-
-			if [ -z "${PASS1}" ]; then
-				echo "Password cannot be empty"
-			elif [ "${PASS1}" != "${PASS2}" ]; then
-				echo "Passwords do not match"
-			else
-				printf "%s" "${PASS1}" > "${SECRETS_DIR}/${FILE}"
-				echo "Created ${FILE}"
-				break
-			fi
-		done
-	else
-		echo "${FILE} already exists"
+	if [[ -f "$path" && -s "$path" ]]; then
+		return
 	fi
-}
 
-init_secret "db_pwd.txt" "Database user password"
-init_secret "db_root_pwd.txt" "Database root password"
-init_secret "wp_user_pwd.txt" "WordPress user password"
-init_secret "wp_admin_pwd.txt" "WordPress admin password"
+	if [[ -e "$path" || -L "$path" ]]; then
+		printf 'Secret file is empty or invalid: %s\n' "$path" >&2
+		return 1
+	fi
+
+	temp=$(mktemp "$SECRETS_DIR/.$name.XXXXXX")
+	trap 'rm -f -- "$temp"' EXIT
+	password=$(openssl rand -hex 32)
+	printf '%s' "$password" > "$temp"
+	chmod "$mode" "$temp"
+
+	if ln -T -- "$temp" "$path" 2>/dev/null; then
+		printf '%s: %s\n' "$name" "$password"
+	elif [[ ! -f "$path" || ! -s "$path" ]]; then
+		printf 'Unable to create secret file: %s\n' "$path" >&2
+		return 1
+	fi
+)
+
+# WordPress reads the mounted database password as www-data.
+init_secret "db_pwd.txt" 0644
+init_secret "db_root_pwd.txt" 0600
+init_secret "wp_user_pwd.txt" 0600
+init_secret "wp_admin_pwd.txt" 0600

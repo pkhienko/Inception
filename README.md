@@ -76,8 +76,9 @@ make fclean  # remove containers, volumes, images, cache, and local data
 make re      # full rebuild
 ```
 
-The first run prompts for secret values and stores them in the ignored
-`secrets/` directory.
+Install OpenSSL in the VM before running `make`. The first run generates
+passwords, prints them and stores them in the ignored `secrets/` directory.
+Later runs reuse the existing passwords.
 
 <details>
 <summary>Technical Details</summary>
