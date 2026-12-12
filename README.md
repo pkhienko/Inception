@@ -46,14 +46,97 @@ Docker image.
 
 ## Architecture
 
-```text
-Browser --> NGINX:443 --> WordPress/PHP-FPM:9000 --> MariaDB:3306
+### Mandatory stack
+
+With `make`, NGINX publishes port 443 on the VM. It serves static files from
+the shared WordPress volume and forwards PHP requests to PHP-FPM. Solid arrows
+show network requests. Dotted lines show file and secret mounts.
+
+```mermaid
+flowchart TB
+    client["Browser<br/>pkhienko.42.fr"]
+    subgraph bridge["Inception"]
+        nginx["NGINX<br/>TLS 1.2 / 1.3"]
+        wp["WordPress<br/>PHP-FPM"]
+        db["MariaDB"]
+        nginx -->|FastCGI · 9000| wp
+        wp -->|SQL · 3306| db
+    end
+    client -->|HTTPS · 443| nginx
+    files[("wordpress_volume<br/>/home/pkhienko/data/wordpress")]
+    data[("database_volume<br/>/home/pkhienko/data/mariadb")]
+    secrets["Docker secrets<br/>Mounted under /run/secrets"]
+    nginx -.- files
+    wp -.- files
+    db -.- data
+    secrets -.-> wp
+    secrets -.-> db
+
+    classDef storage fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    classDef config fill:#fef3c7,stroke:#b45309,color:#78350f
+    class files,data storage
+    class secrets config
 ```
 
-Only NGINX exposes a host port (`443`). WordPress/PHP-FPM and MariaDB stay
-inside the Docker network and communicate through service names. WordPress
-files and MariaDB data are stored outside the containers so the application can
-survive rebuilds and container recreation.
+NGINX and WordPress mount `wordpress_volume` at `/var/www/html`. MariaDB
+mounts `database_volume` at `/var/lib/mysql`. MariaDB and WordPress both receive
+`db_pwd`. MariaDB also receives `db_root_pwd`. WordPress receives
+`wp_admin_pwd`, `wp_user_pwd`, and `wp_auth_seed`.
+
+### Full stack with bonuses
+
+`make bonus` starts seven long-running services. Green boxes mark the five
+bonus services. Restic runs on demand with `make backup`.
+
+NGINX routes `pkhienko.42.fr` to WordPress, `fan.pkhienko.42.fr` to the
+static page, and `adminer.pkhienko.42.fr` to Adminer. FTP clients connect
+directly to the VM's loopback address by default.
+
+```mermaid
+flowchart LR
+    browser["Browser"]
+    client["FTP client in the VM<br/>127.0.0.1"]
+    nginx["NGINX"]
+    fan["Fan page<br/>static"]
+    wp["WordPress<br/>PHP-FPM"]
+    adminer["Adminer<br/>PHP-FPM"]
+    ftp["FTP · vsftpd<br/>uploads"]
+    db["MariaDB<br/>SQL 3306"]
+    backup["Restic<br/>on demand"]
+    nginx -->|HTTP 8080| fan
+    nginx -->|FastCGI 9000| wp
+    nginx -->|FastCGI 9000| adminer
+    wp --> db
+    adminer --> db
+    backup --> db
+    redis["Redis · 6379<br/>cache_network"]
+    browser -->|HTTPS 443| nginx
+    client -->|FTP 21<br/>Passive 21100–21104| ftp
+    wp --> redis
+    files[("wordpress_volume")]
+    data[("database_volume")]
+    repo[("backup_volume")]
+    nginx -.- files
+    wp -.- files
+    ftp -.- files
+    backup -.- files
+    backup -.- repo
+    db -.- data
+
+    classDef storage fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    classDef bonus fill:#dcfce7,stroke:#15803d,color:#14532d
+    class files,data,repo storage
+    class fan,adminer,ftp,redis,backup bonus
+```
+
+All services except Redis join the `Inception` bridge. WordPress also joins
+`cache_network`, an isolated bridge shared only with Redis.
+FTP uses `ftp_pwd` and writes to the shared uploads directory.
+
+Restic mounts `wordpress_volume` read-only and uses `db_pwd` to create a
+MariaDB dump. It stores the dump and WordPress files in `backup_volume`,
+encrypted with `restic_pwd`. `make backup-restore` exports a snapshot to
+the VM's `restore/` directory.
 
 ## Main Components
 
