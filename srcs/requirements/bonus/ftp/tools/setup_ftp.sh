@@ -3,10 +3,23 @@ set -euo pipefail
 
 password=$(< /run/secrets/ftp_pwd)
 : "${password:?FTP password is empty}" "${FTP_BIND_IP:?FTP bind address is missing}"
-printf 'inceptionftp:%s\n' "$password" | chpasswd
+uploads=/srv/wordpress/wp-content/uploads
+if [[ ! ${FTP_USER:-} =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
+    echo "Invalid FTP_USER" >&2
+    exit 1
+fi
+
+if ! id "$FTP_USER" >/dev/null 2>&1; then
+    useradd --system --gid www-data --no-create-home \
+        --home-dir "$uploads/ftp" --shell /usr/sbin/nologin "$FTP_USER"
+elif [[ $(getent passwd "$FTP_USER" | cut -d: -f6,7) != "$uploads/ftp:/usr/sbin/nologin" ]]; then
+    echo "FTP_USER conflicts with an existing account" >&2
+    exit 1
+fi
+printf '%s\n' "$FTP_USER" > /etc/vsftpd.users
+printf '%s:%s\n' "$FTP_USER" "$password" | chpasswd
 unset password
 
-uploads=/srv/wordpress/wp-content/uploads
 if [ ! -d "$uploads" ]; then
     install -d -o www-data -g www-data -m 0755 "$uploads"
 fi

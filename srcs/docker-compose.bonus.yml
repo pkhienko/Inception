@@ -8,6 +8,13 @@ services:
         target: /etc/nginx/sites-enabled/inception-fan.conf
       - source: adminer_proxy
         target: /etc/nginx/sites-enabled/inception-adminer.conf
+      - source: goaccess_proxy
+        target: /etc/nginx/sites-enabled/inception-goaccess.conf
+    secrets:
+      - goaccess_pwd
+    volumes:
+      - nginx_logs:/var/log/nginx
+      - goaccess_report:/report:ro
 
   wordpress:
     healthcheck:
@@ -15,7 +22,8 @@ services:
       interval: 3s
       timeout: 2s
       retries: 30
-      start_period: 30s
+      # The first start installs WordPress and downloads the Redis plugin before PHP-FPM runs.
+      start_period: 5m
     depends_on:
       redis:
         condition: service_healthy
@@ -31,7 +39,8 @@ services:
     build: ./requirements/bonus/static
     image: static:inception
     pull_policy: build
-    restart: always
+    restart: unless-stopped
+    container_name: static
     networks:
       - inception_network
 
@@ -39,7 +48,8 @@ services:
     build: ./requirements/bonus/adminer
     image: adminer:inception
     pull_policy: build
-    restart: always
+    restart: unless-stopped
+    container_name: adminer
     networks:
       - inception_network
 
@@ -47,7 +57,8 @@ services:
     build: ./requirements/bonus/redis
     image: redis:inception
     pull_policy: build
-    restart: always
+    restart: unless-stopped
+    container_name: redis
     networks:
       - cache_network
     healthcheck:
@@ -60,12 +71,14 @@ services:
     build: ./requirements/bonus/ftp
     image: ftp:inception
     pull_policy: build
-    restart: always
+    restart: unless-stopped
+    container_name: ftp
     depends_on:
       wordpress:
         condition: service_healthy
     environment:
       FTP_BIND_IP: ${FTP_BIND_IP:-127.0.0.1}
+      FTP_USER: ${FTP_USER:-inceptionftp}
     ports:
       - ${FTP_BIND_IP:-127.0.0.1}:21:21
       - ${FTP_BIND_IP:-127.0.0.1}:21100-21104:21100-21104
@@ -76,27 +89,23 @@ services:
     networks:
       - inception_network
 
-  backup:
-    profiles: [maintenance]
-    build: ./requirements/bonus/backup
-    image: backup:inception
-    pull_policy: never
-    env_file:
-      - .env
-    environment:
-      RESTIC_REPOSITORY: /repository
-      RESTIC_PASSWORD_FILE: /run/secrets/restic_pwd
-    secrets:
-      - db_pwd
-      - restic_pwd
+  goaccess:
+    build: ./requirements/bonus/goaccess
+    image: goaccess:inception
+    pull_policy: build
+    restart: unless-stopped
+    container_name: goaccess
+    depends_on:
+      - nginx
     volumes:
-      - wordpress_volume:/source/wordpress:ro
-      - backup_volume:/repository
+      - nginx_logs:/logs:ro
+      - goaccess_report:/report
     networks:
       - inception_network
 
 volumes:
-  backup_volume: {}
+  nginx_logs: {}
+  goaccess_report: {}
 
 networks:
   cache_network:
@@ -110,11 +119,13 @@ configs:
     file: ./requirements/bonus/static/conf/proxy.conf
   adminer_proxy:
     file: ./requirements/bonus/adminer/conf/proxy.conf
+  goaccess_proxy:
+    file: ./requirements/bonus/goaccess/conf/proxy.conf
   wordpress_redis_setup:
     file: ./requirements/bonus/redis/setup_wordpress.sh
 
 secrets:
   ftp_pwd:
     file: ../secrets/ftp_pwd.txt
-  restic_pwd:
-    file: ../secrets/restic_pwd.txt
+  goaccess_pwd:
+    file: ../secrets/goaccess_pwd.txt

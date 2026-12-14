@@ -40,8 +40,11 @@ Docker image.
 | Base image | Debian Bookworm |
 | Web server | NGINX |
 | Application | WordPress, PHP 8.2 FPM |
-| Database | MariaDB |
-| Security | HTTPS, Docker secrets |
+| Database | MariaDB, Adminer |
+| Caching | Redis |
+| File transfer | vsftpd (passive FTP) |
+| Traffic analytics | GoAccess (real-time HTML + WebSocket) |
+| Security | HTTPS (TLS 1.2 / 1.3), Docker secrets |
 | Automation | Makefile, Bash, WP-CLI |
 
 ## Architecture
@@ -85,12 +88,12 @@ mounts `database_volume` at `/var/lib/mysql`. MariaDB and WordPress both receive
 
 ### Full stack with bonuses
 
-`make` starts seven long-running services. Green boxes mark the five
-bonus services. Restic runs on demand with `make backup`.
+`make` starts eight long-running services. Green boxes mark the five
+bonus services.
 
-NGINX routes `pkhienko.42.fr` to WordPress, `fan.pkhienko.42.fr` to the
-static page, and `adminer.pkhienko.42.fr` to Adminer. FTP clients connect
-directly to the VM's loopback address by default.
+NGINX serves WordPress at `pkhienko.42.fr`, the fan at `fan.pkhienko.42.fr`,
+Adminer at `adminer.pkhienko.42.fr` and GoAccess at `goaccess.pkhienko.42.fr`.
+FTP clients connect directly to the VM's loopback address by default.
 
 ```mermaid
 flowchart LR
@@ -102,64 +105,80 @@ flowchart LR
     adminer["Adminer<br/>PHP-FPM"]
     ftp["FTP · vsftpd<br/>uploads"]
     db["MariaDB<br/>SQL 3306"]
-    backup["Restic<br/>on demand"]
+    goaccess["GoAccess<br/>WebSocket 7890"]
     nginx -->|HTTP 8080| fan
     nginx -->|FastCGI 9000| wp
     nginx -->|FastCGI 9000| adminer
     wp --> db
     adminer --> db
-    backup --> db
+    nginx -->|WebSocket| goaccess
     redis["Redis · 6379<br/>cache_network"]
     browser -->|HTTPS 443| nginx
     client -->|FTP 21<br/>Passive 21100–21104| ftp
     wp --> redis
     files[("wordpress_volume")]
     data[("database_volume")]
-    repo[("backup_volume")]
+    logs[("nginx_logs")]
+    report[("goaccess_report")]
     nginx -.- files
     wp -.- files
     ftp -.- files
-    backup -.- files
-    backup -.- repo
+    nginx -.-> logs
+    logs -.-> goaccess
+    goaccess -.-> report
+    report -.-> nginx
     db -.- data
 
     classDef storage fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
     classDef bonus fill:#dcfce7,stroke:#15803d,color:#14532d
-    class files,data,repo storage
-    class fan,adminer,ftp,redis,backup bonus
+    class files,data,logs,report storage
+    class fan,adminer,ftp,redis,goaccess bonus
 ```
 
 All services except Redis join the `Inception` bridge. WordPress also joins
 `cache_network`, an isolated bridge shared only with Redis.
 FTP uses `ftp_pwd` and writes to the shared uploads directory.
 
-Restic mounts `wordpress_volume` read-only and uses `db_pwd` to create a
-MariaDB dump. It stores the dump and WordPress files in `backup_volume`,
-encrypted with `restic_pwd`. `make backup-restore` exports a snapshot to
-the VM's `restore/` directory.
+GoAccess reads the NGINX access log and writes an HTML traffic report.
+NGINX uses `goaccess_pwd` to protect both the HTTPS report and the live
+WebSocket updates at `/ws`.
 
 ## Main Components
 
-- `nginx`: HTTPS reverse proxy with a generated self-signed certificate.
-- `wordpress`: PHP-FPM runtime that downloads and installs WordPress with
-  WP-CLI.
-- `mariadb`: database container that creates the WordPress database, user, and
-  privileges on first run.
-- `docker-compose.yml` and `docker-compose.bonus.yml` define the services,
-  networks, volumes, configs, and secrets.
-- `Makefile`: developer commands for starting, stopping, cleaning, and fully
-  rebuilding the stack.
+- `srcs/requirements/nginx`: HTTPS reverse proxy with a generated self-signed
+  TLS 1.2/1.3 certificate and virtual hosts for WordPress and bonus web services.
+- `srcs/requirements/wordpress`: PHP-FPM runtime with WordPress core included in
+  the image. WP-CLI installs the site, creates the author and enables Redis object
+  caching.
+- `srcs/requirements/mariadb`: database container that bootstraps the WordPress
+  database, user, and privileges on first run.
+- `srcs/requirements/bonus/redis`: in-memory object cache on the isolated
+  `cache_network`, plus the WordPress Redis plugin setup script.
+- `srcs/requirements/bonus/ftp`: `vsftpd` server exposing the WordPress uploads
+  directory (`wp-content/uploads/ftp`) over passive FTP.
+- `srcs/requirements/bonus/static`: standalone NGINX container serving the
+  single-file static fan page (HTML/CSS/JS, no PHP).
+- `srcs/requirements/bonus/adminer`: PHP-FPM container serving Adminer for
+  browser-based MariaDB administration.
+- `srcs/requirements/bonus/goaccess`: real-time NGINX access log analyzer
+  serving an HTML report and WebSocket feed behind HTTP Basic Auth.
+- `srcs/requirements/tools/init_config.sh`: idempotent generator for local
+  secret files under `secrets/`.
+- `srcs/docker-compose.yml` and `srcs/docker-compose.bonus.yml`: service,
+  network, volume, config, and secret definitions.
+- `Makefile`: commands for initializing, starting, inspecting, stopping,
+  cleaning, and rebuilding the stack.
 
 ## Instructions
 
-Install Docker Engine, Compose, Buildx, Make, and OpenSSL in a Linux VM.
+Install Docker Engine 28 or newer, Compose v2, Buildx, Make, Bash, and OpenSSL in a Linux VM.
 For setup and verification commands, see [Developer documentation](DEV_DOC.md).
 
-On a fresh checkout, copy the example to `srcs/.env`, review the settings,
-then build and start the stack.
+Run `make` from the repository root. It copies `srcs/.env.example` to
+`srcs/.env` if needed. To customize the settings, run `make init` and edit
+`srcs/.env` before the first start.
 
 ```sh
-cp srcs/.env.example srcs/.env
 make
 ```
 
@@ -167,8 +186,8 @@ The Makefile provides these commands.
 
 ```sh
 make up      # build and start containers
-make down    # remove containers and the network
-make clean   # remove containers, network, and Docker volumes
+make down    # remove containers and networks
+make clean   # remove containers, networks, and Docker volumes
 make fclean  # remove containers, volumes, images, cache, and local data
 make re      # full rebuild
 ```
@@ -180,12 +199,12 @@ see [User documentation](USER_DOC.md).
 
 ## Bonus Services
 
-`make` starts the fan page, Adminer, Redis, and FTP alongside the main stack.
+`make` starts the fan page, Adminer, Redis, FTP, and GoAccess alongside the main stack.
 
 For a browser running in the Ubuntu VM, add these names to `/etc/hosts`.
 
 ```text
-127.0.0.1 pkhienko.42.fr fan.pkhienko.42.fr adminer.pkhienko.42.fr
+127.0.0.1 pkhienko.42.fr fan.pkhienko.42.fr adminer.pkhienko.42.fr goaccess.pkhienko.42.fr
 ```
 
 - Open `https://fan.pkhienko.42.fr/` for the static fan page. Press `0` to
@@ -194,17 +213,15 @@ For a browser running in the Ubuntu VM, add these names to `/etc/hosts`.
 - Open `https://adminer.pkhienko.42.fr/` for Adminer. Use `mariadb` as the
   server, the `DB_USER` and `DB_NAME` values from `srcs/.env`, and the
   password in `secrets/db_pwd.txt`.
-- Redis caches WordPress objects on a private Docker network. Check the
-  connection with `docker compose -f srcs/docker-compose.yml -f
-  srcs/docker-compose.bonus.yml exec wordpress wp redis status --allow-root`.
-
+- Redis caches WordPress objects on a private Docker network. Run `make redis`
+  to check the connection and cache counters before and after reloading a post.
 - Connect to the FTP server inside the VM at `127.0.0.1:21` as
-  `inceptionftp` using `secrets/ftp_pwd.txt`. Upload files to `/files`.
+  `FTP_USER` (default `inceptionftp`) using `secrets/ftp_pwd.txt`. Upload files to `/files`.
   The same files are available over HTTPS at `/wp-content/uploads/ftp/files/`
   on the WordPress domain.
-- Run `make backup` to create an on-demand Restic snapshot of WordPress files
-  and an SQL dump. Use `make backup-list` to list snapshots and
-  `make backup-restore SNAPSHOT=latest` to export one to `restore/`.
+- Open [GoAccess](https://goaccess.pkhienko.42.fr/) as `viewer` using
+  `secrets/goaccess_pwd.txt`. Open the fan page in another tab and watch
+  the request count change.
 
 Use `make down` to stop the stack and `make` to start it again.
 
@@ -222,7 +239,7 @@ Use `make down` to stop the stack and `make` to start it again.
 
 ### WordPress / PHP-FPM
 
-- Downloads WordPress core if it is missing.
+- Copies the bundled WordPress core into an empty site volume on first start.
 - Applies the project `wp-config.php` template and loads authentication secrets.
 - Waits until MariaDB is reachable before installation.
 - Installs WordPress and creates the admin/user accounts with WP-CLI.
@@ -239,11 +256,11 @@ Use `make down` to stop the stack and `make` to start it again.
 
 1. `make up` creates host directories for WordPress and MariaDB data.
 2. The init script creates missing secret files.
-3. Docker Compose loads both Compose files and builds the seven service images.
+3. Docker Compose loads both Compose files and builds the eight service images.
 4. MariaDB initializes the database if needed.
 5. WordPress waits for Redis and MariaDB, installs the site if needed, and enables object caching.
-6. NGINX serves WordPress, the fan page, and Adminer over HTTPS.
-7. FTP starts when WordPress passes its health check.
+6. NGINX serves WordPress, the fan page, Adminer, and the GoAccess report over HTTPS.
+7. GoAccess reads the NGINX log. FTP starts after the WordPress health check passes.
 
 </details>
 
@@ -254,8 +271,12 @@ Use `make down` to stop the stack and `make` to start it again.
 - [NGINX Docs](https://nginx.org/en/docs/)
 - [WordPress CLI Docs](https://developer.wordpress.org/cli/commands/)
 - [MariaDB Docs](https://mariadb.com/docs/server)
+- [Redis Docs](https://redis.io/docs/)
+- [Adminer Docs](https://www.adminer.org/)
+- [vsftpd Manual](https://security.appspot.com/vsftpd/vsftpd_conf.html)
+- [GoAccess Manual](https://goaccess.io/man)
 
 AI assistance was used to compare the repository with the subject, develop the
 Makefile commands, improve service startup and secret handling, implement the
-fan page, FTP, backup service, and bonus integration, draft documentation, and run Docker
+fan page, FTP, GoAccess, and bonus integration, draft documentation, and run Docker
 and browser tests.

@@ -3,7 +3,7 @@ services:
     build: ./requirements/nginx
     image: nginx:inception
     pull_policy: build
-    restart: always
+    restart: unless-stopped
     container_name: nginx
     ports:
       - 443:443
@@ -20,7 +20,7 @@ services:
     build: ./requirements/wordpress
     image: wordpress:inception
     pull_policy: build
-    restart: always
+    restart: unless-stopped
     container_name: wordpress
     depends_on:
       - mariadb
@@ -40,7 +40,7 @@ services:
     build: ./requirements/mariadb
     image: mariadb:inception
     pull_policy: build
-    restart: always
+    restart: unless-stopped
     container_name: mariadb
     env_file:
       - .env

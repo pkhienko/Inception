@@ -4,14 +4,21 @@ RUN apt-get update && \
     apt-get install -y php-fpm php-mysql php8.2-zip php8.2-gd mariadb-client curl && \
     rm -rf /var/lib/apt/lists/*
 
-RUN mkdir -p /usr/local/share/wordpress
+ARG WP_VERSION=7.2
+RUN mkdir -p /usr/local/share/wordpress/core && \
+    curl -fsSL --retry 3 --retry-all-errors --speed-limit 1024 --speed-time 30 \
+        "https://wordpress.org/wordpress-${WP_VERSION}.tar.gz" -o /tmp/wp.tar.gz && \
+    tar -xzf /tmp/wp.tar.gz -C /usr/local/share/wordpress/core --strip-components=1 --no-same-owner && \
+    rm /tmp/wp.tar.gz /usr/local/share/wordpress/core/wp-config-sample.php
 
 COPY ./conf/www.conf /etc/php/8.2/fpm/pool.d/www.conf
 COPY ./conf/wp-config.php /usr/local/share/wordpress/wp-config.php
 COPY ./tools/setup_wordpress.sh /usr/local/bin/setup_wordpress.sh
 
-RUN curl -o /usr/local/bin/wp https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
-RUN chmod +x /usr/local/bin/setup_wordpress.sh /usr/local/bin/wp
+RUN curl -fsSL --retry 3 -o /usr/local/bin/wp \
+        https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && \
+    chmod +x /usr/local/bin/setup_wordpress.sh /usr/local/bin/wp && \
+    wp --allow-root --info
 
 WORKDIR /var/www/html
 

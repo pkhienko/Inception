@@ -4,7 +4,7 @@ RUN apt-get update && \
     apt-get install nginx openssl procps -y && \
     rm -rf /var/lib/apt/lists/*
 
-RUN mkdir -p /etc/nginx/ssl
+RUN mkdir -p /etc/nginx/ssl && touch /var/log/nginx/access.log
 
 COPY ./conf/default /etc/nginx/sites-available/default
 COPY ./conf/tls.conf /etc/nginx/snippets/inception-tls.conf

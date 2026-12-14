@@ -200,7 +200,6 @@
         const buttons = document.querySelectorAll("button[data-speed]");
         const rotor = document.querySelector(".rotor");
         const status = document.querySelector("#status");
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
         const modes = [
             { label: "ปิดอยู่", rate: 0 },
             { label: "ลมเบา", rate: 0.65 },
@@ -214,29 +213,21 @@
         );
         rotation.pause();
 
-        let speed = 0;
-
-        function updateRotation() {
-            if (speed === 0 || reducedMotion.matches) {
-                rotation.pause();
-                return;
-            }
-            rotation.updatePlaybackRate(modes[speed].rate);
-            rotation.play();
-        }
-
         for (const button of buttons) {
             button.addEventListener("click", () => {
-                speed = Number(button.dataset.speed);
+                const speed = Number(button.dataset.speed);
                 for (const option of buttons) {
                     option.setAttribute("aria-pressed", String(option === button));
                 }
                 status.textContent = modes[speed].label;
-                updateRotation();
+                if (speed === 0) {
+                    rotation.pause();
+                } else {
+                    rotation.updatePlaybackRate(modes[speed].rate);
+                    rotation.play();
+                }
             });
         }
-
-        reducedMotion.addEventListener("change", updateRotation);
     </script>
 </body>
 </html>

@@ -40,10 +40,5 @@ init_secret "wp_user_pwd.txt"
 init_secret "wp_admin_pwd.txt"
 init_secret "wp_auth_seed.txt" no
 
-if [[ ${1:-} == --bonus ]]; then
-	init_secret "ftp_pwd.txt"
-fi
-
-if [[ ${1:-} == --bonus || ${1:-} == --backup ]]; then
-	init_secret "restic_pwd.txt" no
-fi
+init_secret "ftp_pwd.txt"
+init_secret "goaccess_pwd.txt"

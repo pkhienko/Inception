@@ -1,8 +1,6 @@
 LOGIN		= pkhienko
 DATA_DIR	= /home/$(LOGIN)/data
 COMPOSE		= docker compose -f srcs/docker-compose.yml -f srcs/docker-compose.bonus.yml
-BACKUP_RUN	= $(COMPOSE) run --rm --no-deps -T backup
-SNAPSHOT	?= latest
 TAIL		?= 100
 
 all:		up
@@ -11,12 +9,10 @@ help:
 			@ printf '%s\n' \
 				'Run make [target] [SERVICE=service] [TAIL=lines]' \
 				'' \
-				'Run make to build and start all seven services. Restic runs on demand.' \
+				'Run make to start eight services. View traffic at https://goaccess.pkhienko.42.fr' \
 				'' \
 				'  up            Build and start the stack' \
-				'  backup        Back up WordPress and MariaDB on demand' \
-				'  backup-list   List Restic snapshots' \
-				'  backup-restore  Export a snapshot to restore/ (default SNAPSHOT=latest)' \
+				'  redis         Check Redis, WordPress object caching and hit counters' \
 				'  init          Prepare data directories and secrets' \
 				'  build         Build images' \
 				'  config        Validate the Compose configuration' \
@@ -36,35 +32,19 @@ help:
 				'  make shell SERVICE=mariadb'
 
 prepare:
+			@ test -f srcs/.env || cp srcs/.env.example srcs/.env
 			@ mkdir -p "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 
 init:		prepare
-			@ bash srcs/requirements/tools/init_config.sh --bonus
+			@ bash srcs/requirements/tools/init_config.sh
 
 up:			init
 			@ $(COMPOSE) up -d --build
 
-backup:
-	@ bash srcs/requirements/tools/init_config.sh --backup
-	@ $(COMPOSE) build backup
-	@ $(BACKUP_RUN) backup
-
-backup-list:
-	@ $(COMPOSE) build backup
-	@ $(BACKUP_RUN) snapshots
-
-backup-restore:
-	@ $(COMPOSE) build backup
-	@ set -eu; \
-		mkdir -p restore; \
-		staged=$$(mktemp restore/inception.XXXXXXXX.partial); \
-		archive=$${staged%.partial}.tar.gz; \
-		trap 'rm -f -- "$$staged"' EXIT; \
-		$(BACKUP_RUN) restore "$(SNAPSHOT)" > "$$staged"; \
-		gzip -t "$$staged"; \
-		mv -- "$$staged" "$$archive"; \
-		trap - EXIT; \
-		printf 'Saved %s\n' "$$archive"
+redis:
+	@ $(COMPOSE) exec -T redis redis-cli ping
+	@ $(COMPOSE) exec -T wordpress wp redis status --allow-root
+	@ $(COMPOSE) exec -T redis redis-cli INFO stats | grep -E '^keyspace_(hits|misses):'
 
 build:
 			@ $(COMPOSE) build $(SERVICE)
@@ -94,10 +74,10 @@ down:
 			@ $(COMPOSE) down
 
 clean:
-			@ $(COMPOSE) --profile maintenance down -v
+			@ $(COMPOSE) down -v
 
 fclean:
-			@ $(COMPOSE) --profile maintenance down --volumes --rmi all --remove-orphans
+			@ $(COMPOSE) down --volumes --rmi all --remove-orphans
 			@ sudo rm -rf -- "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 			@ docker builder prune --all --force
 			@ docker buildx prune --all --force
@@ -105,4 +85,4 @@ fclean:
 re:			fclean
 			@ $(MAKE) up
 
-.PHONY: all help prepare init up backup backup-list backup-restore build config ps logs follow shell stop restart down clean fclean re
+.PHONY: all help prepare init up redis build config ps logs follow shell stop restart down clean fclean re

@@ -18,10 +18,8 @@ install -o root -g www-data -m 0640 /run/secrets/wp_auth_seed /run/inception/wp_
 cd /var/www/html
 
 if [ ! -f wp-settings.php ]; then
-    echo "Download WordPress core"
-
-    wp core download --allow-root --path=/var/www/html
-    rm -f /var/www/html/wp-config-sample.php
+    echo "Copy WordPress core from the image"
+    cp -a /usr/local/share/wordpress/core/. /var/www/html/
 fi
 
 install -o root -g www-data -m 0640 \
@@ -58,7 +56,7 @@ else
     echo "WordPress already installed"
 fi
 
-if ! wp user get "${WP_USER}" --allow-root --path=/var/www/html; then
+if ! wp user get "${WP_USER}" --allow-root --path=/var/www/html >/dev/null 2>&1; then
     echo "Create WordPress user"
 
     wp user create --allow-root \
@@ -74,5 +72,6 @@ if [ -f /run/inception-redis-setup.sh ]; then
     bash /run/inception-redis-setup.sh
 fi
 
-chown -R www-data:www-data /var/www/html/wp-content
+# FTP manages its own chroot and upload permissions across restarts.
+find wp-content -path wp-content/uploads/ftp -prune -o -exec chown -h www-data:www-data {} +
 exec php-fpm8.2 -F
