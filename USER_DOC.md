@@ -4,7 +4,7 @@
 
 NGINX serves the site over HTTPS. WordPress provides the website and the
 administration panel, and MariaDB stores posts, user accounts, and settings.
-The bonus stack adds a static fan page, Adminer for database administration,
+The stack also includes a static fan page, Adminer for database administration,
 Redis for WordPress object caching, FTP for file transfers, and Restic backups.
 
 ## Start and stop
@@ -17,7 +17,7 @@ test -f srcs/.env || cp srcs/.env.example srcs/.env
 make
 ```
 
-Use `make bonus` to start the bonus services. Use `make down` to stop the
+`make` starts all seven long-running services. Use `make down` to stop the
 stack and keep the site's data for the next start.
 
 ## Open the site and sign in
@@ -54,7 +54,7 @@ and recreate the affected containers. Keep credential files out of Git.
 
 ## Use FTP
 
-Run `make bonus`. Use a passive-mode FTP client in the VM to connect to
+Use a passive-mode FTP client in the VM to connect to
 `127.0.0.1` on port `21` with username `inceptionftp` and the password in
 `secrets/ftp_pwd.txt`. Upload to the `/files` directory. For example, with a
 local `hello.txt` file, curl prompts for the password.
@@ -69,7 +69,7 @@ the VM.
 
 ## Back up and recover the site
 
-Start the stack with `make` or `make bonus`, then run:
+After starting the stack with `make`, use these commands to create, list, and export snapshots.
 
 ```sh
 make backup
@@ -100,5 +100,5 @@ make logs SERVICE=mariadb TAIL=30
 curl -kI https://pkhienko.42.fr/
 ```
 
-The three mandatory containers should be running. The homepage should
+Seven containers should be running. The homepage should
 respond over HTTPS once the first installation completes.

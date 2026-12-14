@@ -1,8 +1,7 @@
 LOGIN		= pkhienko
 DATA_DIR	= /home/$(LOGIN)/data
-COMPOSE		= docker compose -f srcs/docker-compose.yml
-BONUS_COMPOSE	= $(COMPOSE) -f srcs/docker-compose.bonus.yml
-BACKUP_RUN	= $(BONUS_COMPOSE) run --rm --no-deps -T backup
+COMPOSE		= docker compose -f srcs/docker-compose.yml -f srcs/docker-compose.bonus.yml
+BACKUP_RUN	= $(COMPOSE) run --rm --no-deps -T backup
 SNAPSHOT	?= latest
 TAIL		?= 100
 
@@ -12,10 +11,9 @@ help:
 			@ printf '%s\n' \
 				'Run make [target] [SERVICE=service] [TAIL=lines]' \
 				'' \
-				'Run make with no target to build and start the stack.' \
+				'Run make to build and start all seven services. Restic runs on demand.' \
 				'' \
 				'  up            Build and start the stack' \
-				'  bonus         Start the stack with the web, cache and FTP bonuses' \
 				'  backup        Back up WordPress and MariaDB on demand' \
 				'  backup-list   List Restic snapshots' \
 				'  backup-restore  Export a snapshot to restore/ (default SNAPSHOT=latest)' \
@@ -40,27 +38,23 @@ help:
 prepare:
 			@ mkdir -p "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 
-init: prepare
-			@ bash srcs/requirements/tools/init_config.sh
+init:		prepare
+			@ bash srcs/requirements/tools/init_config.sh --bonus
 
 up:			init
 			@ $(COMPOSE) up -d --build
 
-bonus:		prepare
-			@ bash srcs/requirements/tools/init_config.sh --bonus
-			@ $(BONUS_COMPOSE) up -d --build
-
 backup:
 	@ bash srcs/requirements/tools/init_config.sh --backup
-	@ $(BONUS_COMPOSE) build backup
+	@ $(COMPOSE) build backup
 	@ $(BACKUP_RUN) backup
 
 backup-list:
-	@ $(BONUS_COMPOSE) build backup
+	@ $(COMPOSE) build backup
 	@ $(BACKUP_RUN) snapshots
 
 backup-restore:
-	@ $(BONUS_COMPOSE) build backup
+	@ $(COMPOSE) build backup
 	@ set -eu; \
 		mkdir -p restore; \
 		staged=$$(mktemp restore/inception.XXXXXXXX.partial); \
@@ -73,37 +67,37 @@ backup-restore:
 		printf 'Saved %s\n' "$$archive"
 
 build:
-			@ $(if $(SERVICE),$(BONUS_COMPOSE),$(COMPOSE)) build $(SERVICE)
+			@ $(COMPOSE) build $(SERVICE)
 
 config:
 			@ $(COMPOSE) config --quiet
 
 ps:
-			@ $(BONUS_COMPOSE) ps --all $(SERVICE)
+			@ $(COMPOSE) ps --all $(SERVICE)
 
 logs:
-			@ $(BONUS_COMPOSE) logs --tail="$(TAIL)" $(SERVICE)
+			@ $(COMPOSE) logs --tail="$(TAIL)" $(SERVICE)
 
 follow:
-			@ $(BONUS_COMPOSE) logs --follow --tail="$(TAIL)" $(SERVICE)
+			@ $(COMPOSE) logs --follow --tail="$(TAIL)" $(SERVICE)
 
 shell:
-			@ $(BONUS_COMPOSE) exec $(or $(SERVICE),wordpress) /bin/sh
+			@ $(COMPOSE) exec $(or $(SERVICE),wordpress) /bin/sh
 
 stop:
-			@ $(BONUS_COMPOSE) stop $(SERVICE)
+			@ $(COMPOSE) stop $(SERVICE)
 
 restart:
-			@ $(BONUS_COMPOSE) restart $(SERVICE)
+			@ $(COMPOSE) restart $(SERVICE)
 
 down:
-			@ $(BONUS_COMPOSE) down
+			@ $(COMPOSE) down
 
 clean:
-			@ $(BONUS_COMPOSE) --profile maintenance down -v
+			@ $(COMPOSE) --profile maintenance down -v
 
 fclean:
-			@ $(BONUS_COMPOSE) --profile maintenance down --volumes --rmi all --remove-orphans
+			@ $(COMPOSE) --profile maintenance down --volumes --rmi all --remove-orphans
 			@ sudo rm -rf -- "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 			@ docker builder prune --all --force
 			@ docker buildx prune --all --force
@@ -111,4 +105,4 @@ fclean:
 re:			fclean
 			@ $(MAKE) up
 
-.PHONY: all help prepare init up bonus backup backup-list backup-restore build config ps logs shell stop restart down clean fclean re
+.PHONY: all help prepare init up backup backup-list backup-restore build config ps logs follow shell stop restart down clean fclean re

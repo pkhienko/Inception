@@ -48,7 +48,7 @@ Docker image.
 
 ### Mandatory stack
 
-With `make`, NGINX publishes port 443 on the VM. It serves static files from
+NGINX publishes port 443 on the VM. It serves static files from
 the shared WordPress volume and forwards PHP requests to PHP-FPM. Solid arrows
 show network requests. Dotted lines show file and secret mounts.
 
@@ -85,7 +85,7 @@ mounts `database_volume` at `/var/lib/mysql`. MariaDB and WordPress both receive
 
 ### Full stack with bonuses
 
-`make bonus` starts seven long-running services. Green boxes mark the five
+`make` starts seven long-running services. Green boxes mark the five
 bonus services. Restic runs on demand with `make backup`.
 
 NGINX routes `pkhienko.42.fr` to WordPress, `fan.pkhienko.42.fr` to the
@@ -145,8 +145,8 @@ the VM's `restore/` directory.
   WP-CLI.
 - `mariadb`: database container that creates the WordPress database, user, and
   privileges on first run.
-- `docker-compose.yml`: orchestration for services, networks, volumes, and
-  secrets.
+- `docker-compose.yml` and `docker-compose.bonus.yml` define the services,
+  networks, volumes, configs, and secrets.
 - `Makefile`: developer commands for starting, stopping, cleaning, and fully
   rebuilding the stack.
 
@@ -180,7 +180,7 @@ see [User documentation](USER_DOC.md).
 
 ## Bonus Services
 
-Run `make bonus` to start the bonus services alongside the main stack.
+`make` starts the fan page, Adminer, Redis, and FTP alongside the main stack.
 
 For a browser running in the Ubuntu VM, add these names to `/etc/hosts`.
 
@@ -206,8 +206,7 @@ For a browser running in the Ubuntu VM, add these names to `/etc/hosts`.
   and an SQL dump. Use `make backup-list` to list snapshots and
   `make backup-restore SNAPSHOT=latest` to export one to `restore/`.
 
-Use `make down` to stop the stack. Run `make` to start the mandatory
-services with the Redis cache disabled.
+Use `make down` to stop the stack and `make` to start it again.
 
 <details>
 <summary>Technical Details</summary>
@@ -240,10 +239,11 @@ services with the Redis cache disabled.
 
 1. `make up` creates host directories for WordPress and MariaDB data.
 2. The init script creates missing secret files.
-3. Docker Compose builds the three custom images.
+3. Docker Compose loads both Compose files and builds the seven service images.
 4. MariaDB initializes the database if needed.
-5. WordPress downloads core files if needed, waits for MariaDB, and installs the site.
-6. NGINX generates a TLS certificate and exposes the site on HTTPS.
+5. WordPress waits for Redis and MariaDB, installs the site if needed, and enables object caching.
+6. NGINX serves WordPress, the fan page, and Adminer over HTTPS.
+7. FTP starts when WordPress passes its health check.
 
 </details>
 

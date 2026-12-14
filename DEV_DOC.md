@@ -13,7 +13,7 @@ Use the VM address reachable from that computer.
 ```sh
 test -f srcs/.env || cp srcs/.env.example srcs/.env
 make init
-docker compose -f srcs/docker-compose.yml config --quiet
+make config
 ```
 
 Set environment values in `srcs/.env`. On a new WordPress database, choose two
@@ -34,13 +34,12 @@ make shell SERVICE=wordpress
 After `make init`, use this command to build and start the stack directly with Compose.
 
 ```sh
-docker compose -f srcs/docker-compose.yml up -d --build
+docker compose -f srcs/docker-compose.yml -f srcs/docker-compose.bonus.yml up -d --build
 ```
 
-Each service builds its own image from its Dockerfile. `make bonus` adds
-`srcs/docker-compose.bonus.yml` for the fan page, Adminer, Redis, FTP, and the Restic backup service. Run
-`make down` before switching between the two modes to remove containers
-from the previous run.
+`make` and `make up` load both Compose files and start NGINX, WordPress,
+MariaDB, the static fan page, Adminer, Redis, and FTP. Each service builds
+from its own Dockerfile. `make backup` builds and runs Restic on demand.
 
 The WordPress entrypoint applies the repository's `wp-config.php` template
 at startup. Put permanent configuration changes in the template or
@@ -59,7 +58,7 @@ serves those uploads as downloads and blocks PHP in that directory.
 By default FTP binds to the VM loopback on port `21` and passive ports
 `21100–21104`. To connect from outside the VM, set `FTP_BIND_IP` in
 `srcs/.env` to a VM IPv4 address reachable by the client, then run
-`make bonus` again. Use a trusted network for plain FTP.
+`make` again. Use a trusted network for plain FTP.
 
 The `backup` Compose service runs on demand under the `maintenance` profile.
 It has read-only access to the WordPress volume and connects to MariaDB over
@@ -85,11 +84,10 @@ checking that the archive contains the corresponding media files.
 | MariaDB | `/home/pkhienko/data/mariadb` | `/var/lib/mysql` |
 | WordPress files | `/home/pkhienko/data/wordpress` | `/var/www/html` |
 
-Compose declares two named volumes. The local driver binds each volume to
-its host directory. These commands list and inspect the volume objects.
+Compose declares two named volumes for the site and a third for Restic. The local driver binds the two site volumes to their host directories. These commands list and inspect the volume objects.
 
 ```sh
-docker compose -f srcs/docker-compose.yml volumes
+docker compose -f srcs/docker-compose.yml -f srcs/docker-compose.bonus.yml --profile maintenance volumes
 docker volume ls --filter label=com.docker.compose.project=srcs
 docker volume inspect srcs_database_volume srcs_wordpress_volume
 ```
