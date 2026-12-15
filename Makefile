@@ -3,86 +3,87 @@ DATA_DIR	= /home/$(LOGIN)/data
 COMPOSE		= docker compose -f srcs/docker-compose.yml -f srcs/docker-compose.bonus.yml
 TAIL		?= 100
 
-all:		up
-
-help:
-			@ printf '%s\n' \
-				'Run make [target] [SERVICE=service] [TAIL=lines]' \
-				'' \
-				'Run make to start eight services. View traffic at https://goaccess.pkhienko.42.fr' \
-				'' \
-				'  up            Build and start the stack' \
-				'  redis         Check Redis, WordPress object caching and hit counters' \
-				'  init          Prepare data directories and secrets' \
-				'  build         Build images' \
-				'  config        Validate the Compose configuration' \
-				'  ps            List containers, including stopped ones' \
-				'  logs          Show recent logs (default TAIL=100)' \
-				'  follow        Stream logs (Ctrl+C to exit)' \
-				'  shell         Open a shell (default SERVICE=wordpress)' \
-				'  stop          Stop containers and keep them for restart' \
-				'  restart       Restart existing containers' \
-				'  down          Remove containers and the network' \
-				'  clean         Also remove the Compose volumes' \
-				'  fclean        Remove stack resources, local data and unused build cache' \
-				'  re            Run fclean, then build and start the stack' \
-				'' \
-				'Set SERVICE for build, ps, logs, follow, shell, stop or restart.' \
-				'  make logs SERVICE=wordpress TAIL=50' \
-				'  make shell SERVICE=mariadb'
+all: up
 
 prepare:
-			@ test -f srcs/.env || cp srcs/.env.example srcs/.env
-			@ mkdir -p "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
+	@test -f srcs/.env || cp srcs/.env.example srcs/.env
+	@mkdir -p "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 
-init:		prepare
-			@ bash srcs/requirements/tools/init_config.sh
+init: prepare
+	@bash srcs/requirements/tools/init_config.sh
 
-up:			init
-			@ $(COMPOSE) up -d --build
-
-redis:
-	@ $(COMPOSE) exec -T redis redis-cli ping
-	@ $(COMPOSE) exec -T wordpress wp redis status --allow-root
-	@ $(COMPOSE) exec -T redis redis-cli INFO stats | grep -E '^keyspace_(hits|misses):'
+up: init
+	@$(COMPOSE) up -d --build
 
 build:
-			@ $(COMPOSE) build $(SERVICE)
+	@$(COMPOSE) build $(SERVICE)
 
 config:
-			@ $(COMPOSE) config --quiet
+	@$(COMPOSE) config --quiet
 
 ps:
-			@ $(COMPOSE) ps --all $(SERVICE)
+	@$(COMPOSE) ps --all $(SERVICE)
 
 logs:
-			@ $(COMPOSE) logs --tail="$(TAIL)" $(SERVICE)
+	@$(COMPOSE) logs --tail="$(TAIL)" $(SERVICE)
 
 follow:
-			@ $(COMPOSE) logs --follow --tail="$(TAIL)" $(SERVICE)
+	@$(COMPOSE) logs --follow --tail="$(TAIL)" $(SERVICE)
 
 shell:
-			@ $(COMPOSE) exec $(or $(SERVICE),wordpress) /bin/sh
+	@$(COMPOSE) exec $(or $(SERVICE),wordpress) /bin/sh
+
+redis:
+	@$(COMPOSE) exec -T redis redis-cli ping
+	@$(COMPOSE) exec -T wordpress wp redis status --allow-root
+	@$(COMPOSE) exec -T redis redis-cli INFO stats | grep -E '^keyspace_(hits|misses):'
 
 stop:
-			@ $(COMPOSE) stop $(SERVICE)
+	@$(COMPOSE) stop $(SERVICE)
 
 restart:
-			@ $(COMPOSE) restart $(SERVICE)
+	@$(COMPOSE) restart $(SERVICE)
 
 down:
-			@ $(COMPOSE) down
+	@$(COMPOSE) down
 
 clean:
-			@ $(COMPOSE) down -v
+	@$(COMPOSE) down -v
 
+# This also clears unused build cache across Docker projects.
 fclean:
-			@ $(COMPOSE) down --volumes --rmi all --remove-orphans
-			@ sudo rm -rf -- "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
-			@ docker builder prune --all --force
-			@ docker buildx prune --all --force
+	@$(COMPOSE) down --volumes --rmi all --remove-orphans
+	@sudo rm -rf -- "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
+	@docker builder prune --all --force
+	@docker buildx prune --all --force
 
-re:			fclean
-			@ $(MAKE) up
+re: fclean
+	@$(MAKE) up
+
+help:
+	@printf '%s\n' \
+		'Run make [target] [SERVICE=service] [TAIL=lines]' \
+		'' \
+		'Run make to start eight services. View traffic at https://goaccess.pkhienko.42.fr' \
+		'' \
+		'  up            Build and start the stack' \
+		'  redis         Check Redis, WordPress object caching and hit counters' \
+		'  init          Prepare .env, data directories and secrets' \
+		'  build         Build images' \
+		'  config        Validate the Compose configuration' \
+		'  ps            List containers, including stopped ones' \
+		'  logs          Show recent logs (default TAIL=100)' \
+		'  follow        Stream logs (Ctrl+C to exit)' \
+		'  shell         Open a shell (default SERVICE=wordpress)' \
+		'  stop          Stop containers and keep them for restart' \
+		'  restart       Restart existing containers' \
+		'  down          Remove containers and networks' \
+		'  clean         Also remove the Compose volumes' \
+		'  fclean        Remove stack resources, local data and unused build cache' \
+		'  re            Run fclean, then build and start the stack' \
+		'' \
+		'Set SERVICE for build, ps, logs, follow, shell, stop or restart.' \
+		'  make logs SERVICE=wordpress TAIL=50' \
+		'  make shell SERVICE=mariadb'
 
 .PHONY: all help prepare init up redis build config ps logs follow shell stop restart down clean fclean re

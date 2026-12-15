@@ -11,14 +11,15 @@ RUN mkdir -p /usr/local/share/wordpress/core && \
     tar -xzf /tmp/wp.tar.gz -C /usr/local/share/wordpress/core --strip-components=1 --no-same-owner && \
     rm /tmp/wp.tar.gz /usr/local/share/wordpress/core/wp-config-sample.php
 
+RUN curl -fsSL --retry 3 -o /usr/local/bin/wp \
+        https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && \
+    chmod +x /usr/local/bin/wp && \
+    wp --allow-root --info
+
 COPY ./conf/www.conf /etc/php/8.2/fpm/pool.d/www.conf
 COPY ./conf/wp-config.php /usr/local/share/wordpress/wp-config.php
 COPY ./tools/setup_wordpress.sh /usr/local/bin/setup_wordpress.sh
-
-RUN curl -fsSL --retry 3 -o /usr/local/bin/wp \
-        https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && \
-    chmod +x /usr/local/bin/setup_wordpress.sh /usr/local/bin/wp && \
-    wp --allow-root --info
+RUN chmod +x /usr/local/bin/setup_wordpress.sh
 
 WORKDIR /var/www/html
 

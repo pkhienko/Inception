@@ -1,4 +1,5 @@
 services:
+  # Extend the two services defined in docker-compose.yml.
   nginx:
     depends_on:
       - static
@@ -35,6 +36,7 @@ services:
     networks:
       - cache_network
 
+  # Five additional containers.
   static:
     build: ./requirements/bonus/static
     image: static:inception
@@ -108,6 +110,7 @@ volumes:
   goaccess_report: {}
 
 networks:
+  # Only WordPress and Redis join this bridge.
   cache_network:
     driver: bridge
     internal: true
