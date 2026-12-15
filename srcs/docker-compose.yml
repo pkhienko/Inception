@@ -52,7 +52,6 @@ services:
       - db_pwd
       - db_root_pwd
 
-# Both named volumes keep site data under the VM login directory.
 volumes:
   wordpress_volume:
     driver: local

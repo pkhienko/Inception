@@ -7,4 +7,5 @@ RUN apt-get update && \
 COPY conf/redis.conf /etc/redis/inception.conf
 
 USER redis
+HEALTHCHECK --interval=5s --timeout=3s --retries=10 CMD ["redis-cli", "ping"]
 CMD ["redis-server", "/etc/redis/inception.conf"]

@@ -153,7 +153,7 @@ WebSocket updates at `/ws`.
 - `srcs/requirements/mariadb`: database container that bootstraps the WordPress
   database, user, and privileges on first run.
 - `srcs/requirements/bonus/redis`: in-memory object cache on the isolated
-  `cache_network`, plus the WordPress Redis plugin setup script.
+  `cache_network`. WordPress runs `wordpress/tools/setup_redis.sh` to install the plugin.
 - `srcs/requirements/bonus/ftp`: `vsftpd` server exposing the WordPress uploads
   directory (`wp-content/uploads/ftp`) over passive FTP.
 - `srcs/requirements/bonus/static`: standalone NGINX container serving the
@@ -165,7 +165,8 @@ WebSocket updates at `/ws`.
 - `srcs/requirements/tools/init_config.sh`: idempotent generator for local
   secret files under `secrets/`.
 - `srcs/docker-compose.yml` and `srcs/docker-compose.bonus.yml`: service,
-  network, volume, config, and secret definitions.
+  network, volume, and secret definitions. All four virtual hosts are defined
+  in `srcs/requirements/nginx/conf/default`.
 - `Makefile`: commands for initializing, starting, inspecting, stopping,
   cleaning, and rebuilding the stack.
 
@@ -174,11 +175,11 @@ WebSocket updates at `/ws`.
 Install Docker Engine 28 or newer, Compose v2, Buildx, Make, Bash, and OpenSSL in a Linux VM.
 For setup and verification commands, see [Developer documentation](DEV_DOC.md).
 
-Run `make` from the repository root. It copies `srcs/.env.example` to
-`srcs/.env` if needed. To customize the settings, run `make init` and edit
-`srcs/.env` before the first start.
+On a fresh checkout, create `srcs/.env` from the repository root and review
+its settings before running `make`. Skip the copy if the file already exists.
 
 ```sh
+cp srcs/.env.example srcs/.env
 make
 ```
 
@@ -254,8 +255,8 @@ Use `make down` to stop the stack and `make` to start it again.
 
 ## Runtime Flow
 
-1. `make up` creates host directories for WordPress and MariaDB data.
-2. The init script creates missing secret files.
+1. `make up` runs the init script to create missing secret files.
+2. Make creates the host directories for WordPress and MariaDB data.
 3. Docker Compose loads both Compose files and builds the eight service images.
 4. MariaDB initializes the database if needed.
 5. WordPress waits for Redis and MariaDB, installs the site if needed, and enables object caching.

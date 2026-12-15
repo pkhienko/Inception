@@ -5,18 +5,15 @@ TAIL		?= 100
 
 all: up
 
-prepare:
-	@test -f srcs/.env || cp srcs/.env.example srcs/.env
-	@mkdir -p "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
-
-init: prepare
+init:
 	@bash srcs/requirements/tools/init_config.sh
+	@mkdir -p "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 
 up: init
 	@$(COMPOSE) up -d --build
 
-build:
-	@$(COMPOSE) build $(SERVICE)
+build stop restart:
+	@$(COMPOSE) $@ $(SERVICE)
 
 config:
 	@$(COMPOSE) config --quiet
@@ -27,9 +24,6 @@ ps:
 logs:
 	@$(COMPOSE) logs --tail="$(TAIL)" $(SERVICE)
 
-follow:
-	@$(COMPOSE) logs --follow --tail="$(TAIL)" $(SERVICE)
-
 shell:
 	@$(COMPOSE) exec $(or $(SERVICE),wordpress) /bin/sh
 
@@ -38,19 +32,12 @@ redis:
 	@$(COMPOSE) exec -T wordpress wp redis status --allow-root
 	@$(COMPOSE) exec -T redis redis-cli INFO stats | grep -E '^keyspace_(hits|misses):'
 
-stop:
-	@$(COMPOSE) stop $(SERVICE)
-
-restart:
-	@$(COMPOSE) restart $(SERVICE)
-
 down:
 	@$(COMPOSE) down
 
 clean:
 	@$(COMPOSE) down -v
 
-# This also clears unused build cache across Docker projects.
 fclean:
 	@$(COMPOSE) down --volumes --rmi all --remove-orphans
 	@sudo rm -rf -- "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
@@ -62,18 +49,17 @@ re: fclean
 
 help:
 	@printf '%s\n' \
-		'Run make [target] [SERVICE=service] [TAIL=lines]' \
+		'make [target] [SERVICE=service] [TAIL=lines]' \
 		'' \
-		'Run make to start eight services. View traffic at https://goaccess.pkhienko.42.fr' \
+		'make starts all eight services. Dashboard: https://goaccess.pkhienko.42.fr' \
 		'' \
 		'  up            Build and start the stack' \
 		'  redis         Check Redis, WordPress object caching and hit counters' \
-		'  init          Prepare .env, data directories and secrets' \
+		'  init          Prepare data directories and secrets' \
 		'  build         Build images' \
 		'  config        Validate the Compose configuration' \
 		'  ps            List containers, including stopped ones' \
 		'  logs          Show recent logs (default TAIL=100)' \
-		'  follow        Stream logs (Ctrl+C to exit)' \
 		'  shell         Open a shell (default SERVICE=wordpress)' \
 		'  stop          Stop containers and keep them for restart' \
 		'  restart       Restart existing containers' \
@@ -82,8 +68,8 @@ help:
 		'  fclean        Remove stack resources, local data and unused build cache' \
 		'  re            Run fclean, then build and start the stack' \
 		'' \
-		'Set SERVICE for build, ps, logs, follow, shell, stop or restart.' \
+		'Set SERVICE for build, ps, logs, shell, stop or restart.' \
 		'  make logs SERVICE=wordpress TAIL=50' \
 		'  make shell SERVICE=mariadb'
 
-.PHONY: all help prepare init up redis build config ps logs follow shell stop restart down clean fclean re
+.PHONY: all help init up redis build config ps logs shell stop restart down clean fclean re

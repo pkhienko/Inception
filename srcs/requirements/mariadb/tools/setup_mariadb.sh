@@ -1,10 +1,13 @@
 #!/bin/bash
-set -euo pipefail
+set -eu
 
-: "${DB_NAME:?}" "${DB_USER:?}"
-DB_PWD=$(< /run/secrets/db_pwd)
-DB_ROOT_PWD=$(< /run/secrets/db_root_pwd)
-: "${DB_PWD:?}" "${DB_ROOT_PWD:?}"
+DB_PWD=$(cat /run/secrets/db_pwd)
+DB_ROOT_PWD=$(cat /run/secrets/db_root_pwd)
+
+if [ -z "$DB_NAME" ] || [ -z "$DB_USER" ] || [ -z "$DB_PWD" ] || [ -z "$DB_ROOT_PWD" ]; then
+    echo "Missing database name, user or password" >&2
+    exit 1
+fi
 
 data_dir=/var/lib/mysql
 marker="$data_dir/.inception-initialized"
@@ -15,17 +18,14 @@ initialize_database() {
         mariadb-install-db --user=mysql --datadir="$data_dir" --skip-test-db
     fi
 
-    # Escape SQL identifiers and the wildcard characters used by GRANT.
-    local db_name grant_name db_user db_password root_password
     db_name=${DB_NAME//\`/\`\`}
     grant_name=${db_name//_/\\_}
     grant_name=${grant_name//%/\\%}
-    # SQL strings use doubled quotes with NO_BACKSLASH_ESCAPES.
+
     db_user=${DB_USER//\'/\'\'}
     db_password=${DB_PWD//\'/\'\'}
     root_password=${DB_ROOT_PWD//\'/\'\'}
 
-    # Load the grant tables before executing account statements in bootstrap mode.
     mariadbd --bootstrap --user=mysql --datadir="$data_dir" <<SQL
 FLUSH PRIVILEGES;
 SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES';
@@ -40,7 +40,6 @@ SQL
 install -d -o mysql -g mysql /run/mysqld
 chown -R mysql:mysql "$data_dir"
 
-# Record success only after the setup SQL has finished.
 if [ ! -f "$marker" ]; then
     initialize_database
     touch "$marker"

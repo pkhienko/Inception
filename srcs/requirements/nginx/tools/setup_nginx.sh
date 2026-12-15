@@ -11,6 +11,4 @@ if [ -f /run/secrets/goaccess_pwd ]; then
     chmod 0640 "$auth_file"
 fi
 
-echo "Start NGINX"
-
 exec nginx -g "daemon off;"

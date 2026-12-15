@@ -16,11 +16,13 @@ RUN curl -fsSL --retry 3 -o /usr/local/bin/wp \
     chmod +x /usr/local/bin/wp && \
     wp --allow-root --info
 
-COPY ./conf/www.conf /etc/php/8.2/fpm/pool.d/www.conf
-COPY ./conf/wp-config.php /usr/local/share/wordpress/wp-config.php
-COPY ./tools/setup_wordpress.sh /usr/local/bin/setup_wordpress.sh
-RUN chmod +x /usr/local/bin/setup_wordpress.sh
+COPY conf/www.conf /etc/php/8.2/fpm/pool.d/www.conf
+COPY conf/wp-config.php /usr/local/share/wordpress/wp-config.php
+COPY --chmod=755 tools/*.sh /usr/local/bin/
 
 WORKDIR /var/www/html
+
+HEALTHCHECK --interval=3s --timeout=2s --retries=30 --start-period=5m \
+    CMD ["php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
 
 ENTRYPOINT ["/usr/local/bin/setup_wordpress.sh"]

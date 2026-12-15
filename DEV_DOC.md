@@ -10,15 +10,17 @@ Clone or copy the repository into the VM. Set the hostnames listed in the
 [user documentation](USER_DOC.md) on the computer that will open the site.
 Use the VM address reachable from that computer.
 
+Create `srcs/.env` manually on a fresh checkout. Skip the copy if it already exists.
+
 ```sh
+cp srcs/.env.example srcs/.env
 make init
 make config
 ```
 
 Set environment values in `srcs/.env`. On a new WordPress database, choose two
 distinct WordPress usernames and keep `admin` out of the administrator name.
-`make init` copies the example when `srcs/.env` is missing. It also creates
-the two host data directories and generates the missing
+`make init` creates the two host data directories and generates the missing
 passwords and authentication seed. The files are ignored by Git. Keep the
 secrets that correspond to an existing database.
 
@@ -41,6 +43,18 @@ docker compose -f srcs/docker-compose.yml -f srcs/docker-compose.bonus.yml up -d
 MariaDB, the static fan page, Adminer, Redis, FTP, and GoAccess.
 Each service builds from its own Dockerfile. Use `make redis` to check Redis
 and the WordPress plugin, then compare cache counters across page loads.
+
+The NGINX image copies `srcs/requirements/nginx/conf/default` to
+`/etc/nginx/nginx.conf`. Its `http` block sets TLS 1.2 and 1.3 for all four
+virtual hosts. At startup, `setup_nginx.sh` calls `generate_ssl.sh` to create or reuse the certificate.
+To change the fan port, update both
+`static:8080` there and `listen 8080` in
+`srcs/requirements/bonus/static/conf/default`, then run `make`.
+The bonus Compose file sets `WP_REDIS_HOST` so the WordPress entrypoint
+calls `srcs/requirements/wordpress/tools/setup_redis.sh`.
+
+The Redis and WordPress Dockerfiles define their health checks. Compose
+waits for Redis before starting WordPress and for WordPress before starting FTP.
 
 The WordPress image downloads the core release selected by `WP_VERSION`
 at build time. A new installation copies those files to the site volume.
@@ -99,7 +113,7 @@ The NGINX entrypoint creates an HTTP Basic Auth password hash from
 Open the dashboard and request a missing file from the fan page to see a
 404 in the report. Use `make logs SERVICE=goaccess` to check the parser.
 The site names are fixed for the `pkhienko` login. If you change `DOMAIN_NAME`,
-update the hosts file, the NGINX server names in the main and bonus configs,
+update the hosts file, the NGINX server names in `nginx/conf/default`,
 and both GoAccess URL options in its Dockerfile. Update the WordPress site
 URLs separately for an existing installation.
 

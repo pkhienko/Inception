@@ -8,8 +8,7 @@ RUN printf '%s\n' /usr/sbin/nologin >> /etc/shells && \
     install -d -m 0555 /var/run/vsftpd/empty
 
 COPY conf/vsftpd.conf /etc/vsftpd.conf
-COPY tools/setup_ftp.sh /usr/local/bin/setup_ftp.sh
+COPY --chmod=755 tools/setup_ftp.sh /usr/local/bin/setup_ftp.sh
 
-RUN chmod +x /usr/local/bin/setup_ftp.sh
 
 ENTRYPOINT ["/usr/local/bin/setup_ftp.sh"]

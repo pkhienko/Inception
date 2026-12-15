@@ -9,14 +9,16 @@ Redis for WordPress object caching, FTP for file transfers, and GoAccess traffic
 
 ## Start and stop
 
-Run `make` from the repository root in the Ubuntu VM. It creates `srcs/.env`
-from the example when needed and prints newly generated account passwords.
+From the repository root in the Ubuntu VM, copy the example once before
+the first start. If you already have `srcs/.env`, run only `make`.
 
 ```sh
+cp srcs/.env.example srcs/.env
 make
 ```
 
-`make` starts all eight long-running services. Use `make down` to stop the
+`make` prints newly generated account passwords and starts all eight services.
+Use `make down` to stop the
 stack and keep the site's data for the next start.
 
 ## Open the site and sign in

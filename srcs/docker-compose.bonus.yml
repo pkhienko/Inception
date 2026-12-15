@@ -1,16 +1,8 @@
 services:
-  # Extend the two services defined in docker-compose.yml.
   nginx:
     depends_on:
       - static
       - adminer
-    configs:
-      - source: fan_proxy
-        target: /etc/nginx/sites-enabled/inception-fan.conf
-      - source: adminer_proxy
-        target: /etc/nginx/sites-enabled/inception-adminer.conf
-      - source: goaccess_proxy
-        target: /etc/nginx/sites-enabled/inception-goaccess.conf
     secrets:
       - goaccess_pwd
     volumes:
@@ -18,25 +10,14 @@ services:
       - goaccess_report:/report:ro
 
   wordpress:
-    healthcheck:
-      test: ['CMD', 'php', '-r', 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);']
-      interval: 3s
-      timeout: 2s
-      retries: 30
-      # The first start installs WordPress and downloads the Redis plugin before PHP-FPM runs.
-      start_period: 5m
     depends_on:
       redis:
         condition: service_healthy
     environment:
       WP_REDIS_HOST: redis
-    configs:
-      - source: wordpress_redis_setup
-        target: /run/inception-redis-setup.sh
     networks:
       - cache_network
 
-  # Five additional containers.
   static:
     build: ./requirements/bonus/static
     image: static:inception
@@ -63,11 +44,6 @@ services:
     container_name: redis
     networks:
       - cache_network
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
 
   ftp:
     build: ./requirements/bonus/ftp
@@ -110,22 +86,11 @@ volumes:
   goaccess_report: {}
 
 networks:
-  # Only WordPress and Redis join this bridge.
   cache_network:
     driver: bridge
     internal: true
     driver_opts:
       com.docker.network.bridge.gateway_mode_ipv4: isolated
-
-configs:
-  fan_proxy:
-    file: ./requirements/bonus/static/conf/proxy.conf
-  adminer_proxy:
-    file: ./requirements/bonus/adminer/conf/proxy.conf
-  goaccess_proxy:
-    file: ./requirements/bonus/goaccess/conf/proxy.conf
-  wordpress_redis_setup:
-    file: ./requirements/bonus/redis/setup_wordpress.sh
 
 secrets:
   ftp_pwd:

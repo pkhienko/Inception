@@ -27,8 +27,9 @@ unset($auth_seed, $key);
 $table_prefix = 'wp_';
 define('WP_DEBUG', false);
 
-define('WP_REDIS_HOST', getenv('WP_REDIS_HOST') ?: '127.0.0.1');
-define('WP_REDIS_DISABLED', !getenv('WP_REDIS_HOST'));
+$redis_host = getenv('WP_REDIS_HOST');
+define('WP_REDIS_HOST', $redis_host ?: '127.0.0.1');
+define('WP_REDIS_DISABLED', !$redis_host);
 
 if (!defined('ABSPATH')) {
     define('ABSPATH', __DIR__ . '/');

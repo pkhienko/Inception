@@ -1,44 +1,25 @@
 #!/bin/bash
-set -euo pipefail
-
-SECRETS_DIR="secrets"
+set -eu
 umask 077
-install -d -m 0700 "$SECRETS_DIR"
+install -d -m 700 secrets
 
-# Each call uses its own subshell so the EXIT trap cleans up one temporary file.
-init_secret() (
-    local name="$1" print_value="${2:-yes}"
-    local path="$SECRETS_DIR/$name"
-    local temp password
+for name in db_pwd db_root_pwd wp_user_pwd wp_admin_pwd ftp_pwd goaccess_pwd wp_auth_seed; do
+    file="secrets/$name.txt"
 
-    if [[ -f "$path" && -s "$path" ]]; then
-        return
-    fi
+    if [ ! -e "$file" ] && [ ! -L "$file" ]; then
+        password=$(openssl rand -hex 32)
+        temp=$(mktemp secrets/.secret.XXXXXX)
+        trap 'rm -f "$temp"' EXIT
+        printf '%s' "$password" > "$temp"
 
-    if [[ -e "$path" || -L "$path" ]]; then
-        printf 'Secret file is empty or invalid: %s\n' "$path" >&2
-        return 1
-    fi
-
-    temp=$(mktemp "$SECRETS_DIR/.$name.XXXXXX")
-    trap 'rm -f -- "$temp"' EXIT
-    password=$(openssl rand -hex 32)
-    printf '%s' "$password" > "$temp"
-
-    # Publish the complete file only if another process has not created it.
-    if ln -T -- "$temp" "$path" 2>/dev/null; then
-        if [[ "$print_value" == yes ]]; then
-            printf '%s: %s\n' "$name" "$password"
+        if ln -T "$temp" "$file" 2>/dev/null && [ "$name" != wp_auth_seed ]; then
+            printf '%s.txt: %s\n' "$name" "$password"
         fi
-    elif [[ ! -f "$path" || ! -s "$path" ]]; then
-        printf 'Unable to create secret file: %s\n' "$path" >&2
-        return 1
+        rm -f "$temp"
     fi
-)
 
-for account in db db_root wp_user wp_admin ftp goaccess; do
-    init_secret "${account}_pwd.txt"
+    if [ ! -f "$file" ] || [ ! -s "$file" ] || [ -L "$file" ]; then
+        echo "Missing, empty or invalid secret: $file" >&2
+        exit 1
+    fi
 done
-
-# The authentication seed is never printed.
-init_secret "wp_auth_seed.txt" no
