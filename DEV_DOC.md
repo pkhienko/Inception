@@ -80,10 +80,11 @@ database credentials and random authentication keys and salts. The file stays
 on the WordPress volume with mode `0640` and owner `root:www-data`. Protect
 backups of this volume like passwords. NGINX blocks direct access to the file.
 
-On upgrade, the entrypoint replaces the unmodified previous template once,
-which signs users out. It leaves other configs intact. If you customized
-the old template, back it up and remove its dependency on `/run/inception`
-before upgrading. Later starts reuse the file. Changing database settings
+The entrypoint keeps any existing `wp-config.php`. If your file still reads
+secrets from `/run/inception/`, run `make down` and move that file from
+`/home/pkhienko/data/wordpress/` to a private backup outside the web root.
+Run `make` to generate a new file, then reapply any custom settings.
+This signs users out once. Changing database settings
 in `srcs/.env` or secrets alone does not update the saved credentials.
 The Redis settings still follow `WP_REDIS_HOST` at runtime.
 

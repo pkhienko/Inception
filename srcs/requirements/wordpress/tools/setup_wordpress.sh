@@ -6,13 +6,6 @@ DB_PWD=$(cat /run/secrets/db_pwd)
 WP_USER_PWD=$(cat /run/secrets/wp_user_pwd)
 WP_ADMIN_PWD=$(cat /run/secrets/wp_admin_pwd)
 
-check_usernames() {
-    if [[ ${WP_ADMIN_USER,,} == *admin* || ${WP_ADMIN_USER,,} == "${WP_USER,,}" ]]; then
-        echo 'Choose distinct WordPress users and omit "admin" from the administrator name.' >&2
-        exit 1
-    fi
-}
-
 wait_for_database() {
     echo "Waiting for MariaDB"
     for attempt in {1..30}; do
@@ -28,8 +21,7 @@ wait_for_database() {
 }
 
 create_config() (
-    old_config=3aa261f0fd908f241ee8b3a8c31ff8b4ae9799f788867615579ac984aa1aebba
-    if [ -f wp-config.php ] && ! echo "$old_config  wp-config.php" | sha256sum --check --status; then
+    if [ -f wp-config.php ]; then
         return
     fi
 
@@ -58,7 +50,6 @@ install_site() {
     fi
 }
 
-check_usernames
 mkdir -p /run/php
 if [ ! -f wp-settings.php ]; then
     cp -a /usr/local/share/wordpress/core/. .

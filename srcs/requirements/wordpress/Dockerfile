@@ -6,7 +6,7 @@ RUN apt-get update && \
 
 ARG WP_VERSION=7.2
 RUN mkdir -p /usr/local/share/wordpress/core && \
-    curl -fsSL --retry 3 --retry-all-errors --speed-limit 1024 --speed-time 30 \
+    curl -fsSL --retry 3 \
         "https://wordpress.org/wordpress-${WP_VERSION}.tar.gz" -o /tmp/wp.tar.gz && \
     tar -xzf /tmp/wp.tar.gz -C /usr/local/share/wordpress/core --strip-components=1 --no-same-owner && \
     rm /tmp/wp.tar.gz /usr/local/share/wordpress/core/wp-config-sample.php

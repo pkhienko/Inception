@@ -8,14 +8,8 @@ for name in db_pwd db_root_pwd wp_user_pwd wp_admin_pwd ftp_pwd goaccess_pwd; do
 
     if [ ! -e "$file" ] && [ ! -L "$file" ]; then
         password=$(openssl rand -hex 32)
-        temp=$(mktemp secrets/.secret.XXXXXX)
-        trap 'rm -f "$temp"' EXIT
-        printf '%s' "$password" > "$temp"
-
-        if ln -T "$temp" "$file" 2>/dev/null; then
-            printf '%s.txt: %s\n' "$name" "$password"
-        fi
-        rm -f "$temp"
+        printf '%s' "$password" > "$file"
+        printf '%s.txt: %s\n' "$name" "$password"
     fi
 
     if [ ! -f "$file" ] || [ ! -s "$file" ] || [ -L "$file" ]; then
