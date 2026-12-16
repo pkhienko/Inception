@@ -1,17 +1,12 @@
 #!/bin/bash
-set -euo pipefail
+set -eu
 
 uploads=/srv/wordpress/wp-content/uploads
 ftp_home="$uploads/ftp"
 
 password=$(cat /run/secrets/ftp_pwd)
-if [ -z "$password" ] || [ -z "$FTP_BIND_IP" ]; then
-    echo "Missing FTP password or bind address" >&2
-    exit 1
-fi
-
-if [[ ! $FTP_USER =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
-    echo "Invalid FTP_USER" >&2
+if [ -z "$password" ]; then
+    echo "Missing FTP password" >&2
     exit 1
 fi
 

@@ -93,8 +93,8 @@ The Redis settings still follow `WP_REDIS_HOST` at runtime.
 The FTP container mounts `wordpress_volume` at `/srv/wordpress` and starts
 after WordPress becomes healthy. The entrypoint creates `FTP_USER` from
 `srcs/.env` (default `inceptionftp`) and sets its password from `ftp_pwd`.
-Use a lowercase login starting with a letter or underscore, up to 32 characters.
-Digits and hyphens are allowed after the first character. The account is confined to
+Choose a valid Linux account name that is not already used by another account.
+The account is confined to
 `wp-content/uploads/ftp` and can write to its `files` subdirectory. NGINX
 serves those uploads as downloads and blocks PHP in that directory.
 
