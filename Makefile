@@ -42,7 +42,6 @@ fclean:
 	@$(COMPOSE) down --volumes --rmi all --remove-orphans
 	@sudo rm -rf -- "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 	@docker builder prune --all --force
-	@docker buildx prune --all --force
 
 re: fclean
 	@$(MAKE) up

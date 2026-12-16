@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1000" viewBox="0 0 1240 1000" font-family="Arial, sans-serif" text-anchor="middle" role="img" aria-labelledby="title desc">
+  <title id="title">Inception with bonus services</title>
+  <desc id="desc">The browser reaches NGINX over HTTPS. NGINX forwards PHP to WordPress, which queries MariaDB. NGINX and WordPress mount the same site volume. FTP shares that volume. Only WordPress connects to Redis. Adminer accesses MariaDB, and NGINX serves the fan page and GoAccess.</desc>
+  <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6.5" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#324d70"/></marker></defs>
+  <rect x="0" y="0" width="1240" height="1000" rx="18" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <rect x="14" y="119" width="1212" height="865" rx="18" fill="#f6f8fb" stroke="#b7c5d8" stroke-width="1.6"/>
+  <text x="42" y="159" font-size="23" fill="#172f54" font-weight="bold" text-anchor="start">Computer host</text>
+  <text x="256" y="159" font-size="19" fill="#536a85" text-anchor="start">Ubuntu VM</text>
+  <path d="M54 188H346V414H638V188H1186Q1202 188 1202 204V554Q1202 570 1186 570H802V732Q802 748 786 748H54Q38 748 38 732V204Q38 188 54 188Z" fill="#e5ebf7" stroke="#b6c8e5" stroke-width="1.5"/>
+  <rect x="363" y="287" width="258" height="265" rx="14" fill="#e5f5ed" stroke="#66a88d" stroke-width="1.6"/>
+  <text x="492" y="315" font-size="19" fill="#166044" font-weight="bold">cache_network</text>
+  <rect x="392" y="329" width="200" height="76" rx="12" fill="#e6f8ee" stroke="#3c926e" stroke-width="1.6"/>
+  <text x="492" y="364" font-size="23" fill="#145c40" font-weight="bold">Redis</text>
+  <text x="492" y="391" font-size="18" fill="#236649">Isolated cache</text>
+  <path d="M492 444V407" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <rect x="526" y="410" width="64" height="30" rx="6" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <text x="558" y="431" font-size="17" fill="#2e4868" font-weight="bold">6379</text>
+  <rect x="60" y="236" width="200" height="88" rx="12" fill="#e6f8ee" stroke="#3c926e" stroke-width="1.6"/>
+  <text x="160" y="277" font-size="23" fill="#145c40" font-weight="bold">Adminer</text>
+  <text x="160" y="304" font-size="18" fill="#236649">PHP-FPM</text>
+  <path d="M765 444V260H262" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <rect x="411" y="245" width="158" height="30" rx="6" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <text x="490" y="266" font-size="17" fill="#2e4868" font-weight="bold">FastCGI · 9000</text>
+  <path d="M160 324V442" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <rect x="97.5" y="360" width="125" height="30" rx="6" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <text x="160" y="381" font-size="17" fill="#2e4868" font-weight="bold">SQL · 3306</text>
+  <rect x="990" y="238" width="200" height="88" rx="12" fill="#e6f8ee" stroke="#3c926e" stroke-width="1.6"/>
+  <text x="1090" y="279" font-size="23" fill="#145c40" font-weight="bold">Fan page</text>
+  <text x="1090" y="306" font-size="18" fill="#236649">static</text>
+  <path d="M928 466H960V282H988" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <rect x="891.5" y="360" width="137" height="30" rx="6" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <text x="960" y="381" font-size="17" fill="#2e4868" font-weight="bold">HTTP · 8080</text>
+  <rect x="990" y="444" width="200" height="88" rx="12" fill="#e6f8ee" stroke="#3c926e" stroke-width="1.6"/>
+  <text x="1090" y="485" font-size="23" fill="#145c40" font-weight="bold">GoAccess</text>
+  <text x="1090" y="512" font-size="18" fill="#236649">Live report</text>
+  <path d="M928 513H988" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <rect x="995" y="402" width="190" height="30" rx="6" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <text x="1090" y="423" font-size="17" fill="#2e4868" font-weight="bold">WebSocket · 7890</text>
+  <rect x="580" y="619" width="200" height="88" rx="12" fill="#e6f8ee" stroke="#3c926e" stroke-width="1.6"/>
+  <text x="680" y="660" font-size="23" fill="#145c40" font-weight="bold">FTP</text>
+  <text x="680" y="687" font-size="18" fill="#236649">vsftpd</text>
+  <rect x="1000" y="619" width="200" height="88" rx="12" fill="#ffffff" stroke="#6885b5" stroke-width="1.6"/>
+  <text x="1100" y="660" font-size="23" fill="#172f54" font-weight="bold">FTP client</text>
+  <text x="1100" y="687" font-size="18" fill="#354b70">127.0.0.1</text>
+  <path d="M1000 663H782" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <rect x="840" y="626" width="100" height="30" rx="6" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <text x="890" y="647" font-size="17" fill="#2e4868" font-weight="bold">FTP · 21</text>
+  <text x="890" y="694" font-size="16" fill="#354b70" font-weight="bold">Passive 21100–21104</text>
+  <path d="M680 707V846H628" fill="none" stroke="#147899" stroke-width="2.6" stroke-dasharray="8 6"/>
+  <path d="M788 532V590H548V794" fill="none" stroke="#147899" stroke-width="2.6" stroke-dasharray="8 6"/>
+  <text x="1015" y="757" font-size="19" fill="#0d5578" font-weight="bold">NGINX and GoAccess</text>
+  <text x="1015" y="783" font-size="18" fill="#0d5578">share two volumes</text>
+  <rect x="838" y="806" width="354" height="90" rx="12" fill="#e5f5fc" stroke="#3f91b2" stroke-width="1.6"/>
+  <text x="1015" y="841" font-size="20" fill="#0d5578" font-weight="bold">nginx_logs</text>
+  <text x="1015" y="872" font-size="20" fill="#0d5578" font-weight="bold">goaccess_report</text>
+  <text x="699" y="790" font-size="17" fill="#0d5578" font-weight="bold" text-anchor="start">/srv/wordpress</text>
+  <text x="424" y="952" font-size="19" fill="#0d5578">FTP uploads to wp-content/uploads/ftp/files in wordpress_volume.</text>
+  <text x="58" y="220" font-size="20" fill="#334e70" font-weight="bold" text-anchor="start">Inception bridge</text>
+  <path d="M42 53H102" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <text x="116" y="60" font-size="19" fill="#334e70" text-anchor="start">Network request</text>
+  <path d="M319 53H379" fill="none" stroke="#147899" stroke-width="2.6" stroke-dasharray="8 6"/>
+  <text x="393" y="60" font-size="19" fill="#0d5578" text-anchor="start">Volume mount</text>
+  <rect x="581" y="40" width="26" height="26" rx="5" fill="#e6f8ee" stroke="#3c926e" stroke-width="1.6"/>
+  <text x="620" y="60" font-size="19" fill="#145c40" text-anchor="start">Bonus</text>
+  <rect x="770" y="17" width="196" height="74" rx="12" fill="#fff" stroke="#6885b5" stroke-width="1.6"/>
+  <text x="868" y="46" font-size="21" fill="#172f54" font-weight="bold">Browser</text>
+  <text x="868" y="72" font-size="18" fill="#334e70">pkhienko.42.fr</text>
+  <path d="M868 91V442" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <rect x="798" y="139" width="140" height="30" rx="6" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <text x="868" y="160" font-size="17" fill="#2e4868" font-weight="bold">HTTPS · 443</text>
+  <rect x="728" y="444" width="200" height="88" rx="12" fill="#ffffff" stroke="#6885b5" stroke-width="1.6"/>
+  <text x="828" y="485" font-size="23" fill="#172f54" font-weight="bold">NGINX</text>
+  <text x="828" y="512" font-size="18" fill="#354b70">TLS 1.2 / 1.3</text>
+  <rect x="392" y="444" width="200" height="88" rx="12" fill="#ffffff" stroke="#6885b5" stroke-width="1.6"/>
+  <text x="492" y="485" font-size="23" fill="#172f54" font-weight="bold">WordPress</text>
+  <text x="492" y="512" font-size="18" fill="#354b70">PHP-FPM</text>
+  <rect x="60" y="444" width="200" height="88" rx="12" fill="#fff" stroke="#6885b5" stroke-width="1.6"/>
+  <g fill="#e3ecfb" stroke="#385984" stroke-width="1.8"><path d="M131 459v28a29 3.36 0 0 0 58 0v-28Z"/><ellipse cx="160" cy="459" rx="29" ry="3.36"/></g>
+  <text x="160" y="518" font-size="22" fill="#172f54" font-weight="bold">MariaDB</text>
+  <path d="M728 488H594" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <path d="M392 488H262" fill="none" stroke="#324d70" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <text x="670" y="459" font-size="17" fill="#354b70" font-weight="bold">FastCGI</text>
+  <rect x="629" y="473" width="62" height="30" rx="6" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <text x="660" y="494" font-size="17" fill="#2e4868" font-weight="bold">9000</text>
+  <text x="326" y="459" font-size="17" fill="#354b70" font-weight="bold">SQL</text>
+  <rect x="295" y="473" width="62" height="30" rx="6" fill="#fff" stroke="none" stroke-width="1.6"/>
+  <text x="326" y="494" font-size="17" fill="#2e4868" font-weight="bold">3306</text>
+  <path d="M160 532V794" fill="none" stroke="#147899" stroke-width="2.6" stroke-dasharray="8 6"/>
+  <path d="M492 532V794" fill="none" stroke="#147899" stroke-width="2.6" stroke-dasharray="8 6"/>
+  <g fill="#e5f5fc" stroke="#3f91b2" stroke-width="1.8"><path d="M39 804v84a121 10.08 0 0 0 242 0v-84Z"/><ellipse cx="160" cy="804" rx="121" ry="10.08"/></g>
+  <text x="160" y="847" font-size="20" fill="#0d5578" font-weight="bold">database_volume</text>
+  <text x="160" y="873" font-size="17" fill="#0d5578">/var/lib/mysql</text>
+  <g fill="#e5f5fc" stroke="#3f91b2" stroke-width="1.8"><path d="M356 804v84a136 10.08 0 0 0 272 0v-84Z"/><ellipse cx="492" cy="804" rx="136" ry="10.08"/></g>
+  <text x="492" y="847" font-size="20" fill="#0d5578" font-weight="bold">wordpress_volume</text>
+  <text x="492" y="873" font-size="17" fill="#0d5578">/var/www/html</text>
+</svg>

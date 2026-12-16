@@ -59,17 +59,29 @@ Recreate the affected containers and keep credential files out of Git.
 
 ## Use FTP
 
-Use a passive-mode FTP client in the VM to connect to
-`127.0.0.1` on port `21` with the `FTP_USER` from `srcs/.env` (default
-`inceptionftp`) and the password in
-`secrets/ftp_pwd.txt`. Upload to the `/files` directory. For example, with a
-local `hello.txt` file, curl prompts for the password. Replace `inceptionftp`
-with your login if you changed `FTP_USER`.
+In the Ubuntu VM, create a test file and connect to port 21 in passive mode.
 
 ```sh
-curl --user inceptionftp --upload-file hello.txt ftp://127.0.0.1/files/hello.txt
-curl -k https://pkhienko.42.fr/wp-content/uploads/ftp/files/hello.txt
+echo "Hello from FTP" > hello.txt
+ftp -p 127.0.0.1
 ```
+
+At the login prompts, enter `FTP_USER` from `srcs/.env` (default
+`inceptionftp`) and the password from `secrets/ftp_pwd.txt`.
+At the `ftp>` prompt, upload the file to the writable directory, list
+its contents and download a copy.
+
+```text
+cd /files
+put hello.txt
+ls
+get hello.txt downloaded.txt
+bye
+```
+
+Back in the VM shell, run `cat downloaded.txt`. It should print
+`Hello from FTP`. You can also [download hello.txt through NGINX](https://pkhienko.42.fr/wp-content/uploads/ftp/files/hello.txt)
+to verify that FTP and WordPress share the same volume.
 
 FTP sends credentials in cleartext, so the default bind address confines it to
 the VM.

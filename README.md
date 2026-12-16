@@ -52,37 +52,16 @@ Docker image.
 ### Mandatory stack
 
 NGINX publishes port 443 on the VM. It serves static files from
-the shared WordPress volume and forwards PHP requests to PHP-FPM. Solid arrows
-show network requests. Dotted lines show file and secret mounts.
+the shared WordPress volume and forwards PHP requests to PHP-FPM. Follow
+the solid arrows from right to left to trace a request. Dashed lines connect
+containers to the volumes they mount on the VM.
 
-```mermaid
-flowchart TB
-    client["Browser<br/>pkhienko.42.fr"]
-    subgraph bridge["Inception"]
-        nginx["NGINX<br/>TLS 1.2 / 1.3"]
-        wp["WordPress<br/>PHP-FPM"]
-        db["MariaDB"]
-        nginx -->|FastCGI · 9000| wp
-        wp -->|SQL · 3306| db
-    end
-    client -->|HTTPS · 443| nginx
-    files[("wordpress_volume<br/>/home/pkhienko/data/wordpress")]
-    data[("database_volume<br/>/home/pkhienko/data/mariadb")]
-    secrets["Docker secrets<br/>Mounted under /run/secrets"]
-    nginx -.- files
-    wp -.- files
-    db -.- data
-    secrets -.-> wp
-    secrets -.-> db
-
-    classDef storage fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
-    classDef config fill:#fef3c7,stroke:#b45309,color:#78350f
-    class files,data storage
-    class secrets config
-```
+![The browser reaches NGINX on 443, NGINX forwards PHP to WordPress on 9000 and WordPress queries MariaDB on 3306. The two volumes sit below the bridge.](docs/mandatory.svg)
 
 NGINX and WordPress mount `wordpress_volume` at `/var/www/html`. MariaDB
-mounts `database_volume` at `/var/lib/mysql`. MariaDB and WordPress both receive
+mounts `database_volume` at `/var/lib/mysql`. The VM stores these volumes in
+`/home/pkhienko/data/wordpress` and `/home/pkhienko/data/mariadb`, respectively.
+MariaDB and WordPress both receive
 `db_pwd`. MariaDB also receives `db_root_pwd`. WordPress receives
 `wp_admin_pwd` and `wp_user_pwd`.
 
@@ -95,49 +74,17 @@ NGINX serves WordPress at `pkhienko.42.fr`, the fan at `fan.pkhienko.42.fr`,
 Adminer at `adminer.pkhienko.42.fr` and GoAccess at `goaccess.pkhienko.42.fr`.
 FTP clients connect directly to the VM's loopback address by default.
 
-```mermaid
-flowchart LR
-    browser["Browser"]
-    client["FTP client in the VM<br/>127.0.0.1"]
-    nginx["NGINX"]
-    fan["Fan page<br/>static"]
-    wp["WordPress<br/>PHP-FPM"]
-    adminer["Adminer<br/>PHP-FPM"]
-    ftp["FTP · vsftpd<br/>uploads"]
-    db["MariaDB<br/>SQL 3306"]
-    goaccess["GoAccess<br/>WebSocket 7890"]
-    nginx -->|HTTP 8080| fan
-    nginx -->|FastCGI 9000| wp
-    nginx -->|FastCGI 9000| adminer
-    wp --> db
-    adminer --> db
-    nginx -->|WebSocket| goaccess
-    redis["Redis · 6379<br/>cache_network"]
-    browser -->|HTTPS 443| nginx
-    client -->|FTP 21<br/>Passive 21100–21104| ftp
-    wp --> redis
-    files[("wordpress_volume")]
-    data[("database_volume")]
-    logs[("nginx_logs")]
-    report[("goaccess_report")]
-    nginx -.- files
-    wp -.- files
-    ftp -.- files
-    nginx -.-> logs
-    logs -.-> goaccess
-    goaccess -.-> report
-    report -.-> nginx
-    db -.- data
-
-    classDef storage fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
-    classDef bonus fill:#dcfce7,stroke:#15803d,color:#14532d
-    class files,data,logs,report storage
-    class fan,adminer,ftp,redis,goaccess bonus
-```
+![All eight services, including the FTP upload path and the volumes shared by NGINX and GoAccess](docs/bonus.svg)
 
 All services except Redis join the `Inception` bridge. WordPress also joins
-`cache_network`, an isolated bridge shared only with Redis.
-FTP uses `ftp_pwd` and writes to the shared uploads directory.
+`cache_network`, an isolated bridge shared only with Redis. WordPress reads
+cached objects from Redis on port 6379 and sends SQL queries directly to
+MariaDB on port 3306. Redis has no connection to MariaDB.
+
+The FTP client connects to vsftpd on port 21 and uses ports 21100–21104
+for passive transfers. FTP mounts `wordpress_volume` at `/srv/wordpress`.
+An upload to `/files/demo.txt` appears in both WordPress and NGINX at
+`/var/www/html/wp-content/uploads/ftp/files/demo.txt`.
 
 GoAccess reads the NGINX access log and writes an HTML traffic report.
 NGINX uses `goaccess_pwd` to protect both the HTTPS report and the live
@@ -277,7 +224,7 @@ Use `make down` to stop the stack and `make` to start it again.
 - [vsftpd Manual](https://security.appspot.com/vsftpd/vsftpd_conf.html)
 - [GoAccess Manual](https://goaccess.io/man)
 
-AI assistance was used to compare the repository with the subject, develop the
-Makefile commands, improve service startup and secret handling, implement the
-fan page, FTP, GoAccess, and bonus integration, draft documentation, and run Docker
-and browser tests.
+### AI Usage
+
+I used AI to research Docker and service configuration, draft and refine code
+for the Makefile, startup scripts and bonus services and documentation.

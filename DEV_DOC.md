@@ -146,7 +146,7 @@ The example volume names assume Compose's default project name, `srcs`.
 - `make clean` also removes the Compose volumes. The bind-backed host
   directories retain their data. Docker removes the access logs and report.
 - `make fclean` also deletes the two host data directories and prunes unused
-  Docker and Buildx build cache across projects on this machine. `make re` runs this cleanup before rebuilding.
+  build cache across projects on Docker Engine's default builder. `make re` runs this cleanup before rebuilding.
 
 To verify persistence, create a draft and upload a small image, run
 `make down` followed by `make`, and check both in the WordPress dashboard.
