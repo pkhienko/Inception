@@ -17,7 +17,6 @@ RUN curl -fsSL --retry 3 -o /usr/local/bin/wp \
     wp --allow-root --info
 
 COPY conf/www.conf /etc/php/8.2/fpm/pool.d/www.conf
-COPY conf/wp-config.php /usr/local/share/wordpress/wp-config.php
 COPY --chmod=755 tools/*.sh /usr/local/bin/
 
 WORKDIR /var/www/html

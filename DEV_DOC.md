@@ -21,7 +21,7 @@ make config
 Set environment values in `srcs/.env`. On a new WordPress database, choose two
 distinct WordPress usernames and keep `admin` out of the administrator name.
 `make init` creates the two host data directories and generates the missing
-passwords and authentication seed. The files are ignored by Git. Keep the
+passwords. The files are ignored by Git. Keep the
 secrets that correspond to an existing database.
 
 ## Build and run
@@ -75,12 +75,17 @@ in the foreground with `mariadbd --bootstrap`. The entrypoint writes
 `exec mariadbd`. Later starts reuse the database and skip the setup SQL
 when that marker exists.
 
-The WordPress entrypoint applies the repository's `wp-config.php` template
-at startup. Put permanent configuration changes in the template or
-`srcs/.env`. The container copies the database password and authentication
-seed into `/run/inception` with access for the PHP-FPM group. Replacing the old
-fixed authentication keys with this seed signs existing WordPress sessions out
-once on upgrade.
+After MariaDB accepts connections, WP-CLI creates `wp-config.php` with the
+database credentials and random authentication keys and salts. The file stays
+on the WordPress volume with mode `0640` and owner `root:www-data`. Protect
+backups of this volume like passwords. NGINX blocks direct access to the file.
+
+On upgrade, the entrypoint replaces the unmodified previous template once,
+which signs users out. It leaves other configs intact. If you customized
+the old template, back it up and remove its dependency on `/run/inception`
+before upgrading. Later starts reuse the file. Changing database settings
+in `srcs/.env` or secrets alone does not update the saved credentials.
+The Redis settings still follow `WP_REDIS_HOST` at runtime.
 
 ## FTP
 

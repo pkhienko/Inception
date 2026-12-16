@@ -48,13 +48,14 @@ pages are [the fan](https://fan.pkhienko.42.fr/),
 | GoAccess | `viewer` | `secrets/goaccess_pwd.txt` |
 
 For Adminer, select MariaDB with server `mariadb`, the application user,
-and the database named by `DB_NAME`. The WordPress authentication seed in
-`secrets/wp_auth_seed.txt` is managed by the stack and has no login form.
+and the database named by `DB_NAME`. Keep backups of the WordPress volume
+private because `wp-config.php` contains the database password and login keys.
 
 Change an existing WordPress password from the user's profile in the
 administration panel and update the local password file for your records.
-For MariaDB, coordinate the database account change with its secret file
-and recreate the affected containers. Keep credential files out of Git.
+When changing the MariaDB application password, update the database account,
+`secrets/db_pwd.txt` and `DB_PASSWORD` in the saved `wp-config.php` together.
+Recreate the affected containers and keep credential files out of Git.
 
 ## Use FTP
 

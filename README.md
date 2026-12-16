@@ -28,7 +28,7 @@ Docker image.
 | Comparison | Project design |
 | --- | --- |
 | Virtual machines and Docker | The VM boots its own Linux kernel. Docker services share that kernel while running in separate containers. |
-| Secrets and environment variables | `.env` supplies configuration such as usernames and the domain. Docker secrets mount the passwords and WordPress authentication seed as files for the services that need them. |
+| Secrets and environment variables | `.env` supplies configuration such as usernames and the domain. Docker secrets mount passwords as files for the services that need them. |
 | Docker networks and host networking | The Compose bridge lets services resolve one another by name and publish selected ports. Host networking shares the host network namespace with a container. |
 | Docker volumes and bind mounts | Docker manages two named volumes for MariaDB and WordPress. The local driver backs those volumes with directories under `/home/pkhienko/data`. A direct bind mount would specify the host path in the service's mount definition. |
 
@@ -84,7 +84,7 @@ flowchart TB
 NGINX and WordPress mount `wordpress_volume` at `/var/www/html`. MariaDB
 mounts `database_volume` at `/var/lib/mysql`. MariaDB and WordPress both receive
 `db_pwd`. MariaDB also receives `db_root_pwd`. WordPress receives
-`wp_admin_pwd`, `wp_user_pwd`, and `wp_auth_seed`.
+`wp_admin_pwd` and `wp_user_pwd`.
 
 ### Full stack with bonuses
 
@@ -193,7 +193,7 @@ make fclean  # remove containers, volumes, images, cache, and local data
 make re      # full rebuild
 ```
 
-The first run generates passwords and a WordPress authentication seed in the
+The first run generates passwords in the
 ignored `secrets/` directory. It prints newly generated account passwords.
 Later runs reuse the existing secrets. For site access and account management,
 see [User documentation](USER_DOC.md).
@@ -241,8 +241,8 @@ Use `make down` to stop the stack and `make` to start it again.
 ### WordPress / PHP-FPM
 
 - Copies the bundled WordPress core into an empty site volume on first start.
-- Applies the project `wp-config.php` template and loads authentication secrets.
 - Waits until MariaDB is reachable before installation.
+- Uses `wp config create` to generate `wp-config.php` with authentication keys and salts on the persistent volume.
 - Installs WordPress and creates the admin/user accounts with WP-CLI.
 - Runs `php-fpm8.2` in the foreground.
 

@@ -2,7 +2,6 @@
 set -eu
 
 cd /var/www/html
-template=/usr/local/share/wordpress
 DB_PWD=$(cat /run/secrets/db_pwd)
 WP_USER_PWD=$(cat /run/secrets/wp_user_pwd)
 WP_ADMIN_PWD=$(cat /run/secrets/wp_admin_pwd)
@@ -12,18 +11,6 @@ check_usernames() {
         echo 'Choose distinct WordPress users and omit "admin" from the administrator name.' >&2
         exit 1
     fi
-}
-
-prepare_site() {
-    install -d -m 0755 /run/php
-    install -d -o root -g www-data -m 0750 /run/inception
-    install -o root -g www-data -m 0640 /run/secrets/db_pwd /run/secrets/wp_auth_seed /run/inception/
-
-    if [ ! -f wp-settings.php ]; then
-        echo "Copy WordPress core from the image"
-        cp -a "$template/core/." .
-    fi
-    install -o root -g www-data -m 0640 "$template/wp-config.php" wp-config.php
 }
 
 wait_for_database() {
@@ -40,6 +27,23 @@ wait_for_database() {
     return 1
 }
 
+create_config() (
+    old_config=3aa261f0fd908f241ee8b3a8c31ff8b4ae9799f788867615579ac984aa1aebba
+    if [ -f wp-config.php ] && ! echo "$old_config  wp-config.php" | sha256sum --check --status; then
+        return
+    fi
+
+    umask 077
+    wp --allow-root config create --config-file=/run/wp-config.php --force \
+        --dbname="$DB_NAME" --dbuser="$DB_USER" --dbpass="$DB_PWD" \
+        --dbhost="$DB_HOST" --dbcharset=utf8mb4 --extra-php <<'PHP'
+define('WP_REDIS_HOST', getenv('WP_REDIS_HOST') ?: '127.0.0.1');
+define('WP_REDIS_DISABLED', !getenv('WP_REDIS_HOST'));
+PHP
+    install -g www-data -m 0640 /run/wp-config.php wp-config.php
+    rm /run/wp-config.php
+)
+
 install_site() {
     if ! wp --allow-root core is-installed; then
         echo "Install WordPress"
@@ -55,8 +59,13 @@ install_site() {
 }
 
 check_usernames
-prepare_site
+mkdir -p /run/php
+if [ ! -f wp-settings.php ]; then
+    cp -a /usr/local/share/wordpress/core/. .
+fi
+
 wait_for_database
+create_config
 install_site
 
 if [ -n "${WP_REDIS_HOST:-}" ]; then

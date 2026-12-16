@@ -34,7 +34,6 @@ services:
       - db_pwd
       - wp_user_pwd
       - wp_admin_pwd
-      - wp_auth_seed
 
   mariadb:
     build: ./requirements/mariadb
@@ -80,5 +79,3 @@ secrets:
     file: ../secrets/wp_user_pwd.txt
   wp_admin_pwd:
     file: ../secrets/wp_admin_pwd.txt
-  wp_auth_seed:
-    file: ../secrets/wp_auth_seed.txt
